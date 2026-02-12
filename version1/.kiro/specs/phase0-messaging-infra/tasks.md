@@ -56,14 +56,14 @@
     - **Property 8: NodeRegistry deregister 移除节点**
     - _Validates: Requirements 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_
 
-- [ ] 6. 消息中心
-  - [~] 6.1 创建 `messaging/api/MessageHub.kt` — MessageHub 接口（extends Lifecycle）和 Subscription 函数式接口
+- [x] 6. 消息中心
+  - [x] 6.1 创建 `messaging/api/MessageHub.kt` — MessageHub 接口（extends Lifecycle）和 Subscription 函数式接口
     - _Requirements: 5.1, 5.2_
-  - [~] 6.2 创建 `messaging/event/MessagingEvents.kt` — MessageSentEvent、MessageDeliveredEvent（继承 BaseEvent）
+  - [x] 6.2 创建 `messaging/event/MessagingEvents.kt` — MessageSentEvent、MessageDeliveredEvent（继承 BaseEvent）
     - _Requirements: 7.3, 7.4, 7.5_
-  - [~] 6.3 创建 `messaging/impl/InMemoryMessageHub.kt` — 内存消息中心实现（extends AbstractLifecycle，ConcurrentHashMap + CopyOnWriteArrayList，按 Destination 类型路由，EventBus 事件发布）
+  - [x] 6.3 创建 `messaging/impl/InMemoryMessageHub.kt` — 内存消息中心实现（extends AbstractLifecycle，ConcurrentHashMap + CopyOnWriteArrayList，按 Destination 类型路由，EventBus 事件发布）
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10_
-  - [~] 6.4 创建 `messaging/impl/InMemoryMessageHubTest.kt` — 消息中心测试 (Property 9, 10)
+  - [x] 6.4 创建 `messaging/impl/InMemoryMessageHubTest.kt` — 消息中心测试 (Property 9, 10)
     - **Property 9: MessageHub 按目的地类型正确路由消息**
     - **Property 10: Subscription 取消后停止投递**
     - _Validates: Requirements 5.3, 5.4, 5.5, 5.6, 6.9_
