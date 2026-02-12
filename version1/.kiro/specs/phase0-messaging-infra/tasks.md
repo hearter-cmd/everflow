@@ -39,17 +39,17 @@
     - **Property 4: NodeFilter 匹配使用 AND 语义**
     - _Validates: Requirements 2.1, 2.2, 2.3_
 
-- [ ] 4. Checkpoint — 确保数据模型编译通过
+- [x] 4. Checkpoint — 确保数据模型编译通过
   - 确保所有测试通过，ask the user if questions arise.
 
-- [ ] 5. 节点注册与发现
-  - [~] 5.1 创建 `node/api/NodeRegistry.kt` — NodeRegistry 接口（register, heartbeat, discover, deregister, getNode, listNodes）
+- [x] 5. 节点注册与发现
+  - [x] 5.1 创建 `node/api/NodeRegistry.kt` — NodeRegistry 接口（register, heartbeat, discover, deregister, getNode, listNodes）
     - _Requirements: 3.1_
-  - [~] 5.2 创建 `node/event/NodeEvents.kt` — NodeRegisteredEvent、NodeDeregisteredEvent（继承 BaseEvent）
+  - [x] 5.2 创建 `node/event/NodeEvents.kt` — NodeRegisteredEvent、NodeDeregisteredEvent（继承 BaseEvent）
     - _Requirements: 7.1, 7.2, 7.5_
-  - [~] 5.3 创建 `node/impl/InMemoryNodeRegistry.kt` — 内存节点注册表实现（ConcurrentHashMap，EventBus 事件发布）
+  - [x] 5.3 创建 `node/impl/InMemoryNodeRegistry.kt` — 内存节点注册表实现（ConcurrentHashMap，EventBus 事件发布）
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
-  - [~] 5.4 创建 `node/impl/InMemoryNodeRegistryTest.kt` — 节点注册表测试 (Property 5, 6, 7, 8)
+  - [x] 5.4 创建 `node/impl/InMemoryNodeRegistryTest.kt` — 节点注册表测试 (Property 5, 6, 7, 8)
     - **Property 5: NodeRegistry 注册幂等性**
     - **Property 6: NodeRegistry 心跳正确性**
     - **Property 7: NodeRegistry discover 返回精确匹配集**
