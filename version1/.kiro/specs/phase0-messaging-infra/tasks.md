@@ -27,14 +27,14 @@
     - **Property 3: Envelope 工厂方法生成正确目的地类型**
     - _Validates: Requirements 1.3, 1.4, 1.5_
 
-- [ ] 3. 节点管理数据模型
-  - [~] 3.1 创建 `node/model/NodeInfo.kt` — NodeInfo 数据类（init 校验 nodeId/machineId 非空）
+- [x] 3. 节点管理数据模型
+  - [x] 3.1 创建 `node/model/NodeInfo.kt` — NodeInfo 数据类（init 校验 nodeId/machineId 非空）
     - _Requirements: 2.1_
-  - [~] 3.2 创建 `node/model/NodeFilter.kt` — NodeFilter 数据类（matches 方法，AND 语义）
+  - [x] 3.2 创建 `node/model/NodeFilter.kt` — NodeFilter 数据类（matches 方法，AND 语义）
     - _Requirements: 2.2, 2.3_
-  - [~] 3.3 创建 `node/model/RegisterResult.kt` — RegisterResult 密封接口（Success, AlreadyExists）和 HeartbeatResult 密封接口（Acknowledged, NodeNotFound）
+  - [x] 3.3 创建 `node/model/RegisterResult.kt` — RegisterResult 密封接口（Success, AlreadyExists）和 HeartbeatResult 密封接口（Acknowledged, NodeNotFound）
     - _Requirements: 3.2, 3.3_
-  - [~] 3.4 创建 `node/model/NodeModelsTest.kt` — 节点模型测试 (Property 1, 4)
+  - [x] 3.4 创建 `node/model/NodeModelsTest.kt` — 节点模型测试 (Property 1, 4)
     - **Property 1: 值对象拒绝非法空白字段**（NodeInfo 部分）
     - **Property 4: NodeFilter 匹配使用 AND 语义**
     - _Validates: Requirements 2.1, 2.2, 2.3_
