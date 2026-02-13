@@ -97,8 +97,9 @@ class DefaultSkillRegistryTest : FunSpec({
         registry.findByTrigger("anything") shouldHaveSize 0
     }
 
-    // Feature: everflow-phase1-llm-tools, Property 10: SkillRegistry 基于优先级的覆盖
-    test("Property 10: SkillRegistry 基于优先级的覆盖") {
+    // Feature: everflow-phase1-completion, Property 25: DefaultSkillRegistry 优先级覆盖规则
+    // **Validates: Requirements 3.6, 3.7**
+    test("Property 25: DefaultSkillRegistry 优先级覆盖规则") {
         val sourceArb = Arb.element(SkillSource.entries)
         checkAll(100, sourceArb, sourceArb) { source1, source2 ->
             val registry = DefaultSkillRegistry()

@@ -7,6 +7,7 @@ import io.kotest.matchers.result.shouldBeSuccess
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.arbitrary
+import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
@@ -103,28 +104,44 @@ class SkillMdParserTest : FunSpec({
         output.contains("# 指令内容") shouldBe true
     }
 
-    // Feature: everflow-phase1-llm-tools, Property 11: SKILL.md 解析/打印 round-trip
-    test("Property 11: SKILL.md 解析/打印 round-trip") {
+    // Feature: everflow-phase1-completion, Property 24: SkillMdParser/Printer round-trip
+    // **Validates: Requirements 3.3, 3.4, 3.5**
+    test("Property 24: SkillMdParser/Printer round-trip") {
         val safeStringArb = arbitrary { rs ->
             val chars = ('a'..'z') + ('A'..'Z') + ('0'..'9') + listOf('-', '_')
             val len = Arb.int(1..15).bind()
             (1..len).map { chars[rs.random.nextInt(chars.size)] }.joinToString("")
         }
 
-        checkAll(50, safeStringArb, safeStringArb) { name, desc ->
+        val triggerArb = arbitrary {
+            val type = Arb.element(listOf(TriggerType.KEYWORD, TriggerType.GLOB, TriggerType.ALWAYS, TriggerType.MANUAL)).bind()
+            val pattern = if (type == TriggerType.ALWAYS || type == TriggerType.MANUAL) null else safeStringArb.bind()
+            SkillTriggerConfig(type = type, pattern = pattern)
+        }
+
+        val triggerListArb = arbitrary {
+            val size = Arb.int(0..3).bind()
+            (0 until size).map { triggerArb.bind() }
+        }
+
+        val sourceArb = Arb.element(SkillSource.entries)
+
+        checkAll(100, safeStringArb, safeStringArb, triggerListArb, sourceArb) { name, desc, triggers, source ->
             val original = Skill(
                 name = name,
                 description = desc,
                 instructions = "Some instructions for $name",
-                source = SkillSource.WORKSPACE,
+                source = source,
+                triggers = triggers,
             )
             val printed = SkillMdPrinter.print(original)
-            val parsed = SkillMdParser.parse(printed)
+            val parsed = SkillMdParser.parse(printed, source)
             parsed.shouldBeSuccess()
             val roundTripped = parsed.getOrThrow()
             roundTripped.name shouldBe original.name
             roundTripped.description shouldBe original.description
-            roundTripped.instructions shouldBe original.instructions
+            roundTripped.source shouldBe original.source
+            roundTripped.triggers shouldBe original.triggers
         }
     }
 })

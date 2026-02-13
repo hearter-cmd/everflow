@@ -62,8 +62,9 @@ class DefaultSkillActivatorTest : FunSpec({
         activator.getActiveSkills() shouldHaveSize 0
     }
 
-    // Feature: everflow-phase1-llm-tools, Property 12: SkillActivator 激活/停用 round-trip
-    test("Property 12: SkillActivator 激活/停用 round-trip") {
+    // Feature: everflow-phase1-completion, Property 26: DefaultSkillActivator activate/deactivate round-trip
+    // **Validates: Requirements 3.8, 3.9, 3.10**
+    test("Property 26: DefaultSkillActivator activate/deactivate round-trip") {
         val nameArb = arbitrary { rs ->
             val s = Arb.string(1..20).bind()
             if (s.isBlank()) "skill-${rs.random.nextInt(1000)}" else s

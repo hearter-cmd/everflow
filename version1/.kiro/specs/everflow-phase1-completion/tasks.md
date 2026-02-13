@@ -187,89 +187,89 @@
     - 支持 addServer/removeServer 动态管理
     - _需求: 18.6, 18.7_
 
-- [-] 8. 检查点 - everflow-tools 模块完成
+- [x] 8. 检查点 - everflow-tools 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
-- [ ] 9. everflow-skill 模块：校验与触发器
-  - [~] 9.1 实现 SkillValidator
+- [x] 9. everflow-skill 模块：校验与触发器
+  - [x] 9.1 实现 SkillValidator
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/spec/SkillValidator.kt`
     - 验证 name（模式、长度、不以-结尾、不含--）和 description（非空、<=1024）
     - _需求: 14.1, 14.2, 14.3, 14.4, 14.5_
 
-  - [~] 9.2 实现触发器匹配器
+  - [x] 9.2 实现触发器匹配器
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/trigger/SkillTrigger.kt`（接口）
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/trigger/KeywordTrigger.kt`
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/trigger/GlobTrigger.kt`
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/trigger/AlwaysOnTrigger.kt`
     - _需求: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6_
 
-  - [~] 9.3 编写 SkillValidator 属性测试
+  - [x] 9.3 编写 SkillValidator 属性测试
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/spec/SkillValidatorTest.kt`
     - **Property 37: SkillValidator 校验正确性**
     - **验证: 需求 14.1, 14.2, 14.3, 14.4, 14.5**
 
-  - [~] 9.4 编写触发器匹配器属性测试
+  - [x] 9.4 编写触发器匹配器属性测试
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/trigger/TriggerTest.kt`
     - **Property 38: KeywordTrigger 匹配正确性**
     - **Property 39: AlwaysOnTrigger 始终匹配**
     - **验证: 需求 15.1, 15.2, 15.3, 15.6**
 
-- [ ] 10. everflow-skill 模块：发现与内置技能
-  - [~] 10.1 实现 BuiltinSkills
+- [x] 10. everflow-skill 模块：发现与内置技能
+  - [x] 10.1 实现 BuiltinSkills
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/builtin/BuiltinSkills.kt`
     - 定义 git-master、code-review、frontend-design、spring-boot、doc-writing、test-expert
     - 每个技能包含 name、description、source=BUNDLED、triggers、instructions
     - _需求: 17.1, 17.2, 17.3, 17.4_
 
-  - [~] 10.2 实现 WorkspaceSkillScanner
+  - [x] 10.2 实现 WorkspaceSkillScanner
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/discovery/WorkspaceSkillScanner.kt`
     - 扫描 {workspace}/.everflow/skills/*/SKILL.md
     - _需求: 16.1, 16.2, 16.3_
 
-  - [~] 10.3 实现 BundledSkillScanner
+  - [x] 10.3 实现 BundledSkillScanner
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/discovery/BundledSkillScanner.kt`
     - 返回 BuiltinSkills.all()
     - _需求: 16.4_
 
-  - [~] 10.4 实现 ManagedSkillScanner
+  - [x] 10.4 实现 ManagedSkillScanner
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/discovery/ManagedSkillScanner.kt`
     - 扫描 {installDir}/*/SKILL.md，source=MANAGED
     - _需求: 16.5_
 
-  - [~] 10.5 实现 SkillMcpBridge
+  - [x] 10.5 实现 SkillMcpBridge
     - 创建 `everflow-skill/src/main/kotlin/com/everflow/skill/mcp/SkillMcpBridge.kt`
     - 管理技能内嵌 MCP 服务器生命周期（启动/停止）
     - 将 MCP 工具同步到 ToolRegistry
     - _需求: 19.1, 19.2, 19.3, 19.4_
 
-  - [~] 10.6 编写 BuiltinSkills 属性测试
+  - [x] 10.6 编写 BuiltinSkills 属性测试
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/builtin/BuiltinSkillsTest.kt`
     - **Property 40: BuiltinSkills 不变量**
     - **验证: 需求 17.1, 17.2, 17.3, 17.4**
 
-- [ ] 11. everflow-skill 模块：已有代码测试
-  - [~] 11.1 编写 SkillModelsTest
+- [x] 11. everflow-skill 模块：已有代码测试
+  - [x] 11.1 编写 SkillModelsTest
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/model/SkillModelsTest.kt`
     - 单元测试验证 Skill 构造、SkillSource 优先级
     - _需求: 3.1, 3.2_
 
-  - [~] 11.2 编写 SkillMdParserTest
+  - [x] 11.2 编写 SkillMdParserTest
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/parser/SkillMdParserTest.kt`
     - **Property 24: SkillMdParser/Printer round-trip**
     - 单元测试验证合法解析和缺少分隔符失败
     - **验证: 需求 3.3, 3.4, 3.5**
 
-  - [~] 11.3 编写 DefaultSkillRegistryTest
+  - [x] 11.3 编写 DefaultSkillRegistryTest
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/registry/DefaultSkillRegistryTest.kt`
     - **Property 25: DefaultSkillRegistry 优先级覆盖规则**
     - **验证: 需求 3.6, 3.7**
 
-  - [~] 11.4 编写 DefaultSkillActivatorTest
+  - [x] 11.4 编写 DefaultSkillActivatorTest
     - 创建 `everflow-skill/src/test/kotlin/com/everflow/skill/registry/DefaultSkillActivatorTest.kt`
     - **Property 26: DefaultSkillActivator activate/deactivate round-trip**
     - **验证: 需求 3.8, 3.9, 3.10**
 
-- [ ] 12. 检查点 - everflow-skill 模块完成
+- [-] 12. 检查点 - everflow-skill 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
 - [ ] 13. everflow-memory 模块：补全实现
