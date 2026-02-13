@@ -1,0 +1,107 @@
+# Everflow 引擎配置示例
+engine:
+  name: my-everflow
+  timezone: Asia/Shanghai
+  max_concurrent_agents: 5
+  default_timeout_ms: 1800000
+
+llm:
+  default_provider: anthropic
+  providers:
+    anthropic:
+      api_key: ${ANTHROPIC_API_KEY}
+      base_url: https://api.anthropic.com
+      default_model: claude-sonnet-4
+      timeout_ms: 120000
+    openai:
+      api_key: ${OPENAI_API_KEY}
+      default_model: gpt-4o
+
+memory:
+  storage_path: ./memory
+  retrieval_provider: keyword  # keyword | vector | pageindex
+
+agents:
+  sisyphus:
+    model: claude-opus-4
+    role: coordinator
+    temperature: 0.7
+    tools:
+      - sessions_spawn
+      - sessions_send
+      - read
+      - glob
+      - grep
+    system_prompt: |
+      你是 Sisyphus，主协调器。负责分析任务、委托给专业 Agent、汇总结果。
+
+  developer:
+    model: claude-sonnet-4
+    role: specialist
+    tools:
+      - read
+      - write
+      - edit
+      - bash
+      - glob
+      - grep
+
+  oracle:
+    model: claude-opus-4
+    role: advisor
+    tools:
+      - read
+      - glob
+      - grep
+
+  explore:
+    model: claude-haiku-4
+    role: specialist
+    tools:
+      - read
+      - glob
+      - grep
+
+scheduler:
+  enabled: true
+  timezone: Asia/Shanghai
+  heartbeat_interval_ms: 1800000
+  jobs:
+    daily-report:
+      enabled: true
+      cron: "0 18 * * *"
+      agent: developer
+      task: "生成今日工作报告，总结完成的任务和发现的问题"
+
+skills:
+  enable_builtin: true
+  auto_activate: true
+  max_auto_activate: 5
+  workspace_paths:
+    - .
+  managed_skills_dir: ~/.everflow/managed-skills
+  # 手动激活的额外技能 (除自动触发外)
+  always_load:
+    - spring-boot  # 本项目是 Spring Boot 项目，始终加载
+
+channels: {}
+
+resilience:
+  llm_fallback_chain:
+    - claude-sonnet-4
+    - claude-haiku-4
+    - cache
+  retry:
+    max_attempts: 3
+    initial_delay_ms: 1000
+    max_delay_ms: 30000
+    backoff_multiplier: 2.0
+  circuit_breaker:
+    failure_threshold: 5
+    reset_timeout_ms: 30000
+
+distributed:
+  enabled: false
+  state_store: memory
+  event_bus: memory
+  lock_provider: local

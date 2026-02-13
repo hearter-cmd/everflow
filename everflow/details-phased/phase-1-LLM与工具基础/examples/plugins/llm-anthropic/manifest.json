@@ -1,0 +1,15 @@
+{
+  "name": "everflow-llm-anthropic",
+  "version": "1.0.0",
+  "description": "Anthropic Claude LLM Provider for Everflow",
+  "provides": [
+    {
+      "interface": "LlmProvider",
+      "implementation": "anthropic",
+      "priority": 10,
+      "config_schema": "anthropic-config.schema.json"
+    }
+  ],
+  "requires": [],
+  "hooks": []
+}

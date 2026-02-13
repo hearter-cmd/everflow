@@ -1,0 +1,21 @@
+version: v2
+plugins:
+  # ==================== Java / Kotlin ====================
+  - remote: buf.build/protocolbuffers/java
+    out: ../codegen/java/src/main/java
+  - remote: buf.build/grpc/java
+    out: ../codegen/java/src/main/java
+
+  # ==================== Go ====================
+  - remote: buf.build/protocolbuffers/go
+    out: ../codegen/go
+    opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: ../codegen/go
+    opt: paths=source_relative
+
+  # ==================== TypeScript ====================
+  - remote: buf.build/bufbuild/es
+    out: ../codegen/typescript/src
+  - remote: buf.build/connectrpc/es
+    out: ../codegen/typescript/src

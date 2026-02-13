@@ -1,0 +1,59 @@
+syntax = "proto3";
+package everflow.orchestration;
+
+option java_package = "com.everflow.orchestration.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/orchestration";
+
+import "core/common.proto";
+
+enum ChannelType {
+  CHANNEL_TYPE_UNSPECIFIED = 0;
+  DISCORD = 1;
+  TELEGRAM = 2;
+  SLACK = 3;
+  WEBHOOK = 4;
+  CONSOLE = 5;
+  WEBSOCKET = 6;
+}
+
+message ChannelMessage {
+  string message_id = 1;
+  ChannelType channel_type = 2;
+  string channel_id = 3;
+  string sender_id = 4;
+  string content = 5;
+  int64 timestamp = 6;
+  map<string, string> metadata = 7;
+  repeated Attachment attachments = 8;
+}
+
+message Attachment {
+  string name = 1;
+  string content_type = 2;
+  bytes data = 3;
+  string url = 4;
+}
+
+message RouteRule {
+  string pattern = 1;
+  string target_agent = 2;
+  int32 priority = 3;
+}
+
+service ChannelService {
+  rpc SendMessage(SendChannelMessageRequest) returns (SendChannelMessageResponse);
+  rpc ReceiveMessages(ReceiveMessagesRequest) returns (stream ChannelMessage);
+  rpc AddRoute(AddRouteRequest) returns (AddRouteResponse);
+}
+
+message SendChannelMessageRequest {
+  ChannelType channel_type = 1;
+  string channel_id = 2;
+  string content = 3;
+  repeated Attachment attachments = 4;
+}
+message SendChannelMessageResponse { string message_id = 1; }
+message ReceiveMessagesRequest { ChannelType channel_type = 1; }
+message AddRouteRequest { RouteRule rule = 1; }
+message AddRouteResponse { bool success = 1; }

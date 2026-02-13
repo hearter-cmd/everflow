@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Anthropic Provider Config",
+  "type": "object",
+  "required": ["api_key"],
+  "properties": {
+    "api_key": {
+      "type": "string",
+      "description": "Anthropic API Key"
+    },
+    "base_url": {
+      "type": "string",
+      "default": "https://api.anthropic.com"
+    },
+    "timeout_ms": {
+      "type": "integer",
+      "default": 120000
+    },
+    "max_retries": {
+      "type": "integer",
+      "default": 3
+    }
+  }
+}

@@ -1,0 +1,38 @@
+syntax = "proto3";
+package everflow.core;
+
+option java_package = "com.everflow.core.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/core";
+
+import "core/common.proto";
+
+enum LifecycleState {
+  LIFECYCLE_CREATED = 0;
+  LIFECYCLE_STARTING = 1;
+  LIFECYCLE_RUNNING = 2;
+  LIFECYCLE_STOPPING = 3;
+  LIFECYCLE_STOPPED = 4;
+  LIFECYCLE_FAILED = 5;
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  enum Status {
+    UNKNOWN = 0;
+    HEALTHY = 1;
+    DEGRADED = 2;
+    UNHEALTHY = 3;
+  }
+  Status status = 1;
+  map<string, ComponentHealth> components = 2;
+  Timestamp checked_at = 3;
+}
+
+message ComponentHealth {
+  string name = 1;
+  HealthCheckResponse.Status status = 2;
+  string message = 3;
+  int64 latency_ms = 4;
+}

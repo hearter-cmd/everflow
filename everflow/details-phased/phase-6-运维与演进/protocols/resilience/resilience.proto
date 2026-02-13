@@ -1,0 +1,183 @@
+syntax = "proto3";
+package everflow.resilience;
+
+option java_package = "com.everflow.resilience.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/resilience";
+
+import "core/common.proto";
+
+// ==================== 熔断器 ====================
+
+enum CircuitState {
+  CIRCUIT_CLOSED = 0;
+  CIRCUIT_OPEN = 1;
+  CIRCUIT_HALF_OPEN = 2;
+}
+
+message CircuitBreakerConfig {
+  string name = 1;
+  int32 failure_threshold = 2;       // 触发熔断的失败次数
+  int64 reset_timeout_ms = 3;        // 熔断后重置等待时间
+  int32 half_open_max_calls = 4;     // 半开状态最大尝试次数
+  repeated string monitored_errors = 5;  // 监控的错误码
+}
+
+message CircuitBreakerStatus {
+  string name = 1;
+  CircuitState state = 2;
+  int32 failure_count = 3;
+  int32 success_count = 4;
+  int64 last_failure_time = 5;
+  int64 last_state_change_time = 6;
+}
+
+// ==================== 重试策略 ====================
+
+message RetryPolicy {
+  int32 max_attempts = 1;
+  int64 initial_delay_ms = 2;
+  int64 max_delay_ms = 3;
+  double backoff_multiplier = 4;
+  repeated string retryable_errors = 5;  // 可重试的错误码
+  bool jitter = 6;                       // 是否添加随机抖动
+}
+
+// 预定义策略名：
+// LLM_RETRY:    max=3, delay=1000, max_delay=30000, mult=2.0
+// TOOL_RETRY:   max=2, delay=500,  max_delay=5000,  mult=2.0
+// MEMORY_RETRY: max=3, delay=200,  max_delay=2000,  mult=2.0
+
+// ==================== 降级策略 ====================
+
+message DegradationPolicy {
+  repeated string llm_fallback_chain = 1;     // 模型降级链
+  repeated string memory_fallback_chain = 2;  // 记忆检索降级链
+  ToolDegradation tool_degradation = 3;
+  repeated string channel_fallback = 4;       // 通信渠道降级链
+}
+
+message ToolDegradation {
+  enum OnFailure {
+    RETRY_THEN_SKIP = 0;
+    RETRY_THEN_FAIL = 1;
+    SKIP_IMMEDIATELY = 2;
+    FAIL_IMMEDIATELY = 3;
+  }
+  OnFailure on_failure = 1;
+  int32 max_retries = 2;
+}
+
+// ==================== 限流 ====================
+
+message RateLimitConfig {
+  int32 requests_per_minute = 1;
+  int32 tokens_per_minute = 2;
+  int32 concurrent_requests = 3;
+}
+
+// ==================== 检查点与恢复 ====================
+
+message Checkpoint {
+  string checkpoint_id = 1;
+  string component = 2;       // 组件名
+  bytes state_data = 3;       // 序列化的状态数据
+  int64 created_at = 4;
+  int64 event_sequence = 5;   // 事件序列号（用于事件溯源）
+  map<string, string> metadata = 6;
+}
+
+// ==================== 分布式预留接口 ====================
+
+// StateStore — 单体用 ConcurrentHashMap，分布式用 Redis/etcd
+service StateStoreService {
+  rpc Get(StateGetRequest) returns (StateGetResponse);
+  rpc Put(StatePutRequest) returns (StatePutResponse);
+  rpc Delete(StateDeleteRequest) returns (StateDeleteResponse);
+  rpc CompareAndSet(StateCASRequest) returns (StateCASResponse);
+}
+
+message StateGetRequest { string key = 1; }
+message StateGetResponse { bytes value = 1; bool found = 2; int64 version = 3; }
+message StatePutRequest { string key = 1; bytes value = 2; int64 ttl_ms = 3; }
+message StatePutResponse { bool success = 1; int64 version = 2; }
+message StateDeleteRequest { string key = 1; }
+message StateDeleteResponse { bool success = 1; }
+message StateCASRequest {
+  string key = 1;
+  int64 expected_version = 2;
+  bytes new_value = 3;
+}
+message StateCASResponse { bool success = 1; int64 new_version = 2; }
+
+// DistributedLock — 单体用 ReentrantLock，分布式用 Redis/etcd
+service DistributedLockService {
+  rpc TryAcquire(LockAcquireRequest) returns (LockAcquireResponse);
+  rpc Release(LockReleaseRequest) returns (LockReleaseResponse);
+  rpc Renew(LockRenewRequest) returns (LockRenewResponse);
+}
+
+message LockAcquireRequest {
+  string lock_key = 1;
+  int64 timeout_ms = 2;
+  int64 lease_time_ms = 3;
+}
+message LockAcquireResponse {
+  bool acquired = 1;
+  string lock_token = 2;
+  int64 expires_at = 3;
+}
+message LockReleaseRequest { string lock_key = 1; string lock_token = 2; }
+message LockReleaseResponse { bool success = 1; }
+message LockRenewRequest {
+  string lock_key = 1;
+  string lock_token = 2;
+  int64 additional_time_ms = 3;
+}
+message LockRenewResponse { bool success = 1; int64 new_expires_at = 2; }
+
+// ServiceRegistry — 分布式服务发现预留
+service ServiceRegistryService {
+  rpc Register(ServiceRegisterRequest) returns (ServiceRegisterResponse);
+  rpc Deregister(ServiceDeregisterRequest) returns (ServiceDeregisterResponse);
+  rpc Discover(ServiceDiscoverRequest) returns (ServiceDiscoverResponse);
+}
+
+message ServiceInstance {
+  string service_id = 1;
+  string service_name = 2;
+  string host = 3;
+  int32 port = 4;
+  map<string, string> metadata = 5;
+  int64 registered_at = 6;
+  everflow.core.HealthCheckResponse.Status health = 7;
+}
+
+message ServiceRegisterRequest { ServiceInstance instance = 1; }
+message ServiceRegisterResponse { bool success = 1; }
+message ServiceDeregisterRequest { string service_id = 1; }
+message ServiceDeregisterResponse { bool success = 1; }
+message ServiceDiscoverRequest { string service_name = 1; }
+message ServiceDiscoverResponse { repeated ServiceInstance instances = 1; }
+
+// TaskDispatcher — 单体用本地队列，分布式用消息队列
+service TaskDispatcherService {
+  rpc Dispatch(TaskDispatchRequest) returns (TaskDispatchResponse);
+  rpc Claim(TaskClaimRequest) returns (TaskClaimResponse);
+  rpc Complete(TaskCompleteRequest) returns (TaskCompleteResponse);
+  rpc Fail(TaskFailRequest) returns (TaskFailResponse);
+}
+
+message TaskDispatchRequest {
+  string task_id = 1;
+  string task_type = 2;
+  bytes payload = 3;
+  int32 priority = 4;
+}
+message TaskDispatchResponse { bool success = 1; }
+message TaskClaimRequest { string worker_id = 1; repeated string task_types = 2; }
+message TaskClaimResponse { string task_id = 1; bytes payload = 2; bool found = 3; }
+message TaskCompleteRequest { string task_id = 1; bytes result = 2; }
+message TaskCompleteResponse { bool success = 1; }
+message TaskFailRequest { string task_id = 1; string error = 2; bool retry = 3; }
+message TaskFailResponse { bool success = 1; }

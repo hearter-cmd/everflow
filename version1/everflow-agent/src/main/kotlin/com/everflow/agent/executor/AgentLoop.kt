@@ -13,6 +13,7 @@ import com.everflow.llm.api.LlmProvider
 import com.everflow.llm.model.CompletionRequest
 import com.everflow.llm.model.CompletionResponse
 import com.everflow.task.cancel.CancellationToken
+import com.everflow.task.cancel.TaskCancelledException
 import com.everflow.tools.api.ToolExecutor
 import com.everflow.tools.model.ToolResult
 import kotlinx.serialization.json.Json
@@ -54,80 +55,106 @@ class AgentLoop(
         val messages = mutableListOf(Message.user(task))
         var totalUsage = TokenUsage.ZERO
 
-        while (true) {
-            // a. 检查取消令牌
-            cancellationToken.throwIfCancelled()
+        try {
+            while (true) {
+                // a. 检查取消令牌（LLM 调用前检查点 — Req 10.1）
+                checkCancellation(cancellationToken)
 
-            // b. 执行 PRE_LLM_CALL Hook
-            val preHookContext = HookContext(
-                trigger = HookTrigger.PRE_LLM_CALL,
-                agentId = spec.name,
-                sessionId = context.sessionId,
-            )
-            val preResult = hookManager.execute(HookTrigger.PRE_LLM_CALL, preHookContext)
-            if (preResult is HookResult.Abort) {
-                logger.warn("PRE_LLM_CALL hook aborted: {}", preResult.reason)
-                return AgentResult.Error(
-                    message = "Hook aborted: ${preResult.reason}",
-                    code = "HOOK_ABORT",
+                // b. 执行 PRE_LLM_CALL Hook
+                val preHookContext = HookContext(
+                    trigger = HookTrigger.PRE_LLM_CALL,
+                    agentId = spec.name,
+                    sessionId = context.sessionId,
                 )
-            }
-
-            // c. 调用 LLM
-            val request = CompletionRequest(
-                model = spec.model,
-                messages = messages,
-                temperature = spec.temperature,
-                maxTokens = spec.maxTokens,
-                thinkingConfig = spec.thinking,
-                systemPrompt = systemPrompt,
-            )
-
-            val response: CompletionResponse = llmProvider.complete(request)
-            totalUsage += response.tokenUsage
-
-            // d. 执行 POST_LLM_CALL Hook
-            val postHookContext = HookContext(
-                trigger = HookTrigger.POST_LLM_CALL,
-                agentId = spec.name,
-                sessionId = context.sessionId,
-                response = response,
-            )
-            hookManager.execute(HookTrigger.POST_LLM_CALL, postHookContext)
-
-            // e/f. 判断是否有工具调用
-            if (response.toolCalls.isNotEmpty()) {
-                // 添加 assistant 消息（含工具调用）
-                messages.add(Message.assistant(response.content, response.toolCalls))
-
-                // 执行每个工具调用
-                for (toolCall in response.toolCalls) {
-                    cancellationToken.throwIfCancelled()
-
-                    val arguments = parseArguments(toolCall.argumentsJson)
-                    val toolResult = toolExecutor.execute(
-                        toolName = toolCall.name,
-                        arguments = arguments,
-                        agentId = spec.name,
+                val preResult = hookManager.execute(HookTrigger.PRE_LLM_CALL, preHookContext)
+                if (preResult is HookResult.Abort) {
+                    logger.warn("PRE_LLM_CALL hook aborted: {}", preResult.reason)
+                    return AgentResult.Error(
+                        message = "Hook aborted: ${preResult.reason}",
+                        code = "HOOK_ABORT",
                     )
-
-                    val resultContent = when (toolResult) {
-                        is ToolResult.Success -> toolResult.output
-                        is ToolResult.Error -> "Error: ${toolResult.error}"
-                        is ToolResult.NeedsApproval -> "Needs approval: ${toolResult.reason}"
-                    }
-
-                    messages.add(Message.tool(resultContent, toolCall.id))
                 }
-                // 继续循环
-            } else {
-                // 无工具调用 → 返回结果
-                return AgentResult.Success(
-                    content = response.content,
-                    usage = totalUsage,
+
+                // 再次检查取消令牌（Hook 执行后、LLM 调用前 — Req 10.1, 10.3）
+                checkCancellation(cancellationToken)
+
+                // c. 调用 LLM
+                val request = CompletionRequest(
+                    model = spec.model,
+                    messages = messages,
+                    temperature = spec.temperature,
+                    maxTokens = spec.maxTokens,
+                    thinkingConfig = spec.thinking,
+                    systemPrompt = systemPrompt,
                 )
+
+                val response: CompletionResponse = llmProvider.complete(request)
+                totalUsage += response.tokenUsage
+
+                // LLM 调用后检查取消令牌（Req 10.3 — 下一个检查点中断）
+                checkCancellation(cancellationToken)
+
+                // d. 执行 POST_LLM_CALL Hook
+                val postHookContext = HookContext(
+                    trigger = HookTrigger.POST_LLM_CALL,
+                    agentId = spec.name,
+                    sessionId = context.sessionId,
+                    response = response,
+                )
+                hookManager.execute(HookTrigger.POST_LLM_CALL, postHookContext)
+
+                // e/f. 判断是否有工具调用
+                if (response.toolCalls.isNotEmpty()) {
+                    // 添加 assistant 消息（含工具调用）
+                    messages.add(Message.assistant(response.content, response.toolCalls))
+
+                    // 执行每个工具调用
+                    for (toolCall in response.toolCalls) {
+                        // 工具调用前检查取消令牌（Req 10.2）
+                        checkCancellation(cancellationToken)
+
+                        val arguments = parseArguments(toolCall.argumentsJson)
+                        val toolResult = toolExecutor.execute(
+                            toolName = toolCall.name,
+                            arguments = arguments,
+                            agentId = spec.name,
+                        )
+
+                        val resultContent = when (toolResult) {
+                            is ToolResult.Success -> toolResult.output
+                            is ToolResult.Error -> "Error: ${toolResult.error}"
+                            is ToolResult.NeedsApproval -> "Needs approval: ${toolResult.reason}"
+                        }
+
+                        messages.add(Message.tool(resultContent, toolCall.id))
+                    }
+                    // 继续循环
+                } else {
+                    // 无工具调用 → 返回结果
+                    return AgentResult.Success(
+                        content = response.content,
+                        usage = totalUsage,
+                    )
+                }
             }
+        } catch (e: TaskCancelledException) {
+            val reason = e.reason
+            logger.info("AgentLoop cancelled for agent '{}': {}", spec.name, reason)
+            return AgentResult.Error(
+                message = "Agent execution cancelled: $reason",
+                code = "CANCELLED",
+                retryable = false,
+                cause = e,
+            )
         }
+    }
+
+    /**
+     * 检查取消令牌状态，已取消则抛出 TaskCancelledException。
+     * 集中化的取消检查点，用于 LLM 调用前和工具调用前。
+     */
+    private fun checkCancellation(cancellationToken: CancellationToken) {
+        cancellationToken.throwIfCancelled()
     }
 
     /**

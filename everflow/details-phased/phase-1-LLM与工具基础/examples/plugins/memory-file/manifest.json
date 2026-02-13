@@ -1,0 +1,19 @@
+{
+  "name": "everflow-memory-file",
+  "version": "1.0.0",
+  "description": "File-based memory storage with keyword search",
+  "provides": [
+    {
+      "interface": "MemoryStore",
+      "implementation": "file",
+      "priority": 5
+    },
+    {
+      "interface": "WisdomStore",
+      "implementation": "file-wisdom",
+      "priority": 5
+    }
+  ],
+  "requires": [],
+  "hooks": []
+}

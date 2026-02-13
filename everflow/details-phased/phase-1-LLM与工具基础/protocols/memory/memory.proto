@@ -1,0 +1,128 @@
+syntax = "proto3";
+package everflow.memory;
+
+option java_package = "com.everflow.memory.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/memory";
+
+import "core/common.proto";
+
+// ==================== 记忆模型 ====================
+
+enum MemoryType {
+  MEMORY_TYPE_UNSPECIFIED = 0;
+  NOTE = 1;
+  TASK_RESULT = 2;
+  CONVERSATION = 3;
+  LEARNING = 4;
+  DECISION = 5;
+  ERROR_RECORD = 6;
+  SYSTEM_RECORD = 7;
+}
+
+message MemoryEntry {
+  string id = 1;
+  string path = 2;
+  string content = 3;
+  MemoryType type = 4;
+  repeated string tags = 5;
+  map<string, string> metadata = 6;
+  int64 created_at = 7;
+  int64 updated_at = 8;
+  int64 expires_at = 9;
+  string source = 10;
+}
+
+message SearchResult {
+  MemoryEntry entry = 1;
+  float score = 2;
+  repeated string highlights = 3;
+}
+
+// ==================== 智慧模型 ====================
+
+enum WisdomCategory {
+  WISDOM_CATEGORY_UNSPECIFIED = 0;
+  PATTERN = 1;
+  CONVENTION = 2;
+  PITFALL = 3;
+  BEST_PRACTICE = 4;
+  TOOL_USAGE = 5;
+  DOMAIN = 6;
+}
+
+message WisdomEntry {
+  string id = 1;
+  string content = 2;
+  WisdomCategory category = 3;
+  string source = 4;
+  repeated string tags = 5;
+  float confidence = 6;
+  int32 usage_count = 7;
+  int64 created_at = 8;
+}
+
+// ==================== 检索模型（PageIndex） ====================
+
+message RetrievalResult {
+  string title = 1;
+  string node_id = 2;
+  repeated RelevantContent relevant_contents = 3;
+  string reasoning_path = 4;
+}
+
+message RelevantContent {
+  int32 page_index = 1;
+  string content = 2;
+}
+
+message TreeNode {
+  string title = 1;
+  string node_id = 2;
+  int32 page_index = 3;
+  string text = 4;
+  repeated TreeNode children = 5;
+}
+
+// ==================== Service ====================
+
+service MemoryService {
+  rpc Save(SaveMemoryRequest) returns (SaveMemoryResponse);
+  rpc Get(GetMemoryRequest) returns (MemoryEntry);
+  rpc Search(SearchMemoryRequest) returns (SearchMemoryResponse);
+  rpc Delete(DeleteMemoryRequest) returns (DeleteMemoryResponse);
+  rpc SaveWisdom(SaveWisdomRequest) returns (SaveWisdomResponse);
+  rpc GetRelevantWisdom(GetWisdomRequest) returns (GetWisdomResponse);
+  rpc IndexDocument(IndexDocumentRequest) returns (IndexDocumentResponse);
+  rpc Retrieve(RetrieveRequest) returns (RetrieveResponse);
+}
+
+message SaveMemoryRequest { MemoryEntry entry = 1; }
+message SaveMemoryResponse { string id = 1; }
+message GetMemoryRequest { string id = 1; }
+message SearchMemoryRequest {
+  string query = 1;
+  int32 limit = 2;
+  float min_score = 3;
+  MemoryType type_filter = 4;
+  repeated string tag_filter = 5;
+}
+message SearchMemoryResponse { repeated SearchResult results = 1; }
+message DeleteMemoryRequest { string id = 1; }
+message DeleteMemoryResponse { bool success = 1; }
+message SaveWisdomRequest { WisdomEntry entry = 1; }
+message SaveWisdomResponse { string id = 1; }
+message GetWisdomRequest {
+  string query = 1;
+  int32 limit = 2;
+  WisdomCategory category = 3;
+}
+message GetWisdomResponse { repeated WisdomEntry entries = 1; }
+message IndexDocumentRequest { string document_path = 1; }
+message IndexDocumentResponse { string doc_id = 1; }
+message RetrieveRequest {
+  string doc_id = 1;
+  string query = 2;
+  bool thinking = 3;
+}
+message RetrieveResponse { repeated RetrievalResult results = 1; }

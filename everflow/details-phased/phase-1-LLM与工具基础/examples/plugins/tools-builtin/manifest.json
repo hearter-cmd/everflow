@@ -1,0 +1,55 @@
+{
+  "name": "everflow-tools-builtin",
+  "version": "1.0.0",
+  "description": "Built-in tools: file operations, shell, search",
+  "provides": [
+    {
+      "interface": "Tool",
+      "implementation": "read",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "write",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "edit",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "bash",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "glob",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "grep",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "web_search",
+      "priority": 0
+    },
+    {
+      "interface": "Tool",
+      "implementation": "web_fetch",
+      "priority": 0
+    }
+  ],
+  "requires": [],
+  "hooks": [
+    {
+      "name": "dangerous-command-check",
+      "trigger": "PRE_TOOL_USE",
+      "priority": 100
+    }
+  ]
+}

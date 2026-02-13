@@ -1,0 +1,106 @@
+syntax = "proto3";
+package everflow.orchestration;
+
+option java_package = "com.everflow.orchestration.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/orchestration";
+
+import "core/common.proto";
+import "agent/task.proto";
+
+// ==================== 工作流定义 ====================
+
+message WorkflowDefinition {
+  string workflow_id = 1;
+  string name = 2;
+  string description = 3;
+  repeated DAGNode nodes = 4;
+  repeated DAGEdge edges = 5;
+  map<string, string> variables = 6;
+  int64 timeout_ms = 7;
+}
+
+message DAGNode {
+  string node_id = 1;
+  string name = 2;
+  NodeType type = 3;
+  string agent_name = 4;
+  string task_description = 5;
+  map<string, string> config = 6;
+  ConditionExpr condition = 7;
+}
+
+enum NodeType {
+  NODE_TYPE_UNSPECIFIED = 0;
+  AGENT_TASK = 1;
+  PARALLEL_GROUP = 2;
+  DECISION = 3;
+  WAIT = 4;
+  NOTIFY = 5;
+}
+
+message DAGEdge {
+  string from_node = 1;
+  string to_node = 2;
+  string condition = 3;
+}
+
+message ConditionExpr {
+  string expression = 1;
+}
+
+// ==================== 工作流状态 ====================
+
+enum WorkflowState {
+  WORKFLOW_STATE_UNSPECIFIED = 0;
+  WORKFLOW_PENDING = 1;
+  WORKFLOW_RUNNING = 2;
+  WORKFLOW_PAUSED = 3;
+  WORKFLOW_COMPLETED = 4;
+  WORKFLOW_FAILED = 5;
+  WORKFLOW_CANCELLED = 6;
+}
+
+message WorkflowInstance {
+  string instance_id = 1;
+  string workflow_id = 2;
+  WorkflowState state = 3;
+  map<string, NodeExecution> node_states = 4;
+  int64 started_at = 5;
+  int64 completed_at = 6;
+  map<string, string> variables = 7;
+}
+
+message NodeExecution {
+  string node_id = 1;
+  everflow.agent.TaskState state = 2;
+  string result = 3;
+  int64 started_at = 4;
+  int64 completed_at = 5;
+}
+
+// ==================== Service ====================
+
+service WorkflowService {
+  rpc Create(CreateWorkflowRequest) returns (CreateWorkflowResponse);
+  rpc Start(StartWorkflowRequest) returns (StartWorkflowResponse);
+  rpc GetStatus(GetWorkflowStatusRequest) returns (WorkflowInstance);
+  rpc Cancel(CancelWorkflowRequest) returns (CancelWorkflowResponse);
+  rpc Pause(PauseWorkflowRequest) returns (PauseWorkflowResponse);
+  rpc Resume(ResumeWorkflowRequest) returns (ResumeWorkflowResponse);
+}
+
+message CreateWorkflowRequest { WorkflowDefinition definition = 1; }
+message CreateWorkflowResponse { string workflow_id = 1; }
+message StartWorkflowRequest {
+  string workflow_id = 1;
+  map<string, string> variables = 2;
+}
+message StartWorkflowResponse { string instance_id = 1; }
+message GetWorkflowStatusRequest { string instance_id = 1; }
+message CancelWorkflowRequest { string instance_id = 1; string reason = 2; }
+message CancelWorkflowResponse { bool success = 1; }
+message PauseWorkflowRequest { string instance_id = 1; }
+message PauseWorkflowResponse { bool success = 1; }
+message ResumeWorkflowRequest { string instance_id = 1; }
+message ResumeWorkflowResponse { bool success = 1; }

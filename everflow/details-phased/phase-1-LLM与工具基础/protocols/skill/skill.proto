@@ -1,0 +1,146 @@
+syntax = "proto3";
+package everflow.skill;
+
+option java_package = "com.everflow.skill.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/skill";
+
+// ==================== 技能模型 ====================
+
+// 技能来源 (优先级: BUNDLED > MANAGED > WORKSPACE)
+enum SkillSource {
+  SKILL_SOURCE_UNSPECIFIED = 0;
+  BUNDLED = 1;    // 内置技能 — 随 Everflow 发布
+  MANAGED = 2;    // 托管技能 — 从技能仓库安装
+  WORKSPACE = 3;  // 工作区技能 — 项目本地
+}
+
+// 触发器类型
+enum TriggerType {
+  TRIGGER_TYPE_UNSPECIFIED = 0;
+  KEYWORD = 1;    // 关键词匹配
+  GLOB = 2;       // 文件 glob 匹配
+  MANUAL = 3;     // 手动激活
+  ALWAYS = 4;     // 常驻加载
+}
+
+// 技能定义
+// 遵循 Agent Skills 规范 (https://agentskills.io/specification)
+message SkillSpec {
+  string name = 1;                       // 技能名称 (小写+数字+连字符, 1-64字符)
+  string description = 2;               // 描述 (做什么 + 何时使用, ≤1024字符)
+  string instructions = 3;              // SKILL.md 的 Markdown body
+  SkillSource source = 4;               // 技能来源
+  repeated TriggerConfig triggers = 5;  // 触发器配置
+  map<string, McpServerRef> mcp_servers = 6;  // 内嵌 MCP 服务器
+  bool always_load = 7;                 // 是否常驻加载
+  string license = 8;                   // 许可证
+  string compatibility = 9;             // 兼容性说明
+  repeated string allowed_tools = 10;   // 预授权工具 (实验性)
+  map<string, string> metadata = 11;    // 额外元数据
+  string root_path = 12;               // 技能根目录路径
+}
+
+// 触发器配置
+message TriggerConfig {
+  TriggerType type = 1;
+  string pattern = 2;                   // 匹配模式 (关键词/glob)
+}
+
+// 技能内嵌 MCP 服务器引用
+message McpServerRef {
+  string command = 1;
+  repeated string args = 2;
+  map<string, string> env = 3;
+  string transport = 4;                 // stdio | sse
+}
+
+// ==================== 激活模型 ====================
+
+// 激活原因
+enum ActivationReason {
+  ACTIVATION_REASON_UNSPECIFIED = 0;
+  KEYWORD_MATCH = 1;       // 关键词触发
+  GLOB_MATCH = 2;          // 文件 glob 触发
+  MANUAL_ACTIVATION = 3;   // 手动激活
+  ALWAYS_ON = 4;           // 常驻加载
+  AGENT_DECISION = 5;      // Agent 自主决定
+}
+
+// 技能激活记录
+message SkillActivation {
+  string skill_name = 1;
+  ActivationReason reason = 2;
+  int64 activated_at = 3;
+  string injected_instructions = 4;     // 注入的指令内容
+  repeated string active_mcp_servers = 5;  // 已启动的 MCP 服务器
+}
+
+// ==================== Service ====================
+
+service SkillService {
+  // 列出所有已注册技能
+  rpc ListSkills(ListSkillsRequest) returns (ListSkillsResponse);
+
+  // 获取单个技能详情
+  rpc GetSkill(GetSkillRequest) returns (SkillSpec);
+
+  // 手动激活技能
+  rpc ActivateSkill(ActivateSkillRequest) returns (SkillActivation);
+
+  // 自动发现并激活匹配技能
+  rpc AutoActivate(AutoActivateRequest) returns (AutoActivateResponse);
+
+  // 去激活技能
+  rpc DeactivateSkill(DeactivateSkillRequest) returns (DeactivateSkillResponse);
+
+  // 获取当前激活的技能列表
+  rpc GetActiveSkills(GetActiveSkillsRequest) returns (GetActiveSkillsResponse);
+
+  // 重新扫描并刷新技能注册表
+  rpc RefreshSkills(RefreshSkillsRequest) returns (RefreshSkillsResponse);
+}
+
+// ==================== Request/Response ====================
+
+message ListSkillsRequest {
+  SkillSource source = 1;  // 过滤来源, UNSPECIFIED 表示全部
+}
+message ListSkillsResponse {
+  repeated SkillSpec skills = 1;
+}
+
+message GetSkillRequest {
+  string name = 1;
+}
+
+message ActivateSkillRequest {
+  string skill_name = 1;
+  string agent_id = 2;
+  string session_id = 3;
+}
+
+message AutoActivateRequest {
+  string task_description = 1;
+  repeated string file_paths = 2;
+  string agent_id = 3;
+  string session_id = 4;
+}
+message AutoActivateResponse {
+  repeated SkillActivation activations = 1;
+}
+
+message DeactivateSkillRequest {
+  string skill_name = 1;
+}
+message DeactivateSkillResponse {}
+
+message GetActiveSkillsRequest {}
+message GetActiveSkillsResponse {
+  repeated SkillActivation activations = 1;
+}
+
+message RefreshSkillsRequest {}
+message RefreshSkillsResponse {
+  int32 total_skills = 1;
+}

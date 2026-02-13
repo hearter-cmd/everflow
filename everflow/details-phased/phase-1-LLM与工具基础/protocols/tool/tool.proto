@@ -1,0 +1,120 @@
+syntax = "proto3";
+package everflow.tool;
+
+option java_package = "com.everflow.tool.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/tool";
+
+import "core/common.proto";
+
+// ==================== 工具定义 ====================
+
+enum ToolCategory {
+  TOOL_CATEGORY_UNSPECIFIED = 0;
+  FILE = 1;
+  SEARCH = 2;
+  SHELL = 3;
+  WEB = 4;
+  LSP = 5;
+  AGENT = 6;
+  GIT = 7;
+  OTHER = 99;
+}
+
+message ToolSpec {
+  string name = 1;
+  string description = 2;
+  ToolCategory category = 3;
+  string parameters_json_schema = 4;
+  bool requires_approval = 5;
+}
+
+// ==================== 执行结果 ====================
+
+message ToolResult {
+  oneof result {
+    ToolSuccess success = 1;
+    ToolError error = 2;
+    ToolNeedsApproval needs_approval = 3;
+  }
+}
+
+message ToolSuccess {
+  string output = 1;
+  map<string, string> metadata = 2;
+}
+
+message ToolError {
+  string message = 1;
+  string code = 2;
+  bool retryable = 3;
+}
+
+message ToolNeedsApproval {
+  string reason = 1;
+  string pending_args_json = 2;
+}
+
+// ==================== 执行上下文 ====================
+
+message ToolExecutionContext {
+  string agent_id = 1;
+  string session_id = 2;
+  string call_id = 3;
+  string user_id = 4;
+  string working_directory = 5;
+}
+
+// ==================== 权限策略 ====================
+
+message ToolPolicy {
+  repeated string allow = 1;
+  repeated string deny = 2;
+  repeated string require_approval = 3;
+  PathRestrictions path_restrictions = 4;
+  DangerousOpsConfig dangerous_ops = 5;
+}
+
+message PathRestrictions {
+  repeated string allowed_paths = 1;
+  repeated string denied_patterns = 2;
+}
+
+message DangerousOpsConfig {
+  bool allow_dangerous = 1;
+  bool require_confirmation = 2;
+  int32 confirmation_timeout_seconds = 3;
+  repeated string allowed_patterns = 4;
+  repeated string additional_dangerous_patterns = 5;
+}
+
+// ==================== Service ====================
+
+service ToolService {
+  rpc Execute(ToolExecuteRequest) returns (ToolResult);
+  rpc ExecuteParallel(ToolExecuteParallelRequest) returns (ToolExecuteParallelResponse);
+  rpc ListTools(ListToolsRequest) returns (ListToolsResponse);
+}
+
+message ToolExecuteRequest {
+  string tool_name = 1;
+  string arguments_json = 2;
+  ToolExecutionContext context = 3;
+}
+
+message ToolExecuteParallelRequest {
+  repeated ToolExecuteRequest requests = 1;
+}
+
+message ToolExecuteParallelResponse {
+  repeated ToolResult results = 1;
+}
+
+message ListToolsRequest {
+  ToolCategory category = 1;
+  ToolPolicy policy = 2;
+}
+
+message ListToolsResponse {
+  repeated ToolSpec tools = 1;
+}

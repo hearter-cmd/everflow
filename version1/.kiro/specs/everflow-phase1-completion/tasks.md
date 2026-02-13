@@ -320,7 +320,7 @@
 - [x] 15. 检查点 - everflow-memory 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
-- [-] 16. 最终检查点 - 全部模块集成验证
+- [x] 16. 最终检查点 - 全部模块集成验证
   - 运行 `export JAVA_HOME=~/.sdkman/candidates/java/21.0.2-tem && ./gradlew test` 确保所有测试通过
   - 确保所有测试通过，如有问题请询问用户。
 

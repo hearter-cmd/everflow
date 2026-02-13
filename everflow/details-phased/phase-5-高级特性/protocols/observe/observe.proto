@@ -1,0 +1,248 @@
+syntax = "proto3";
+package everflow.observe;
+
+option java_package = "com.everflow.observe.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/observe";
+
+import "core/common.proto";
+
+// ==================== Trace & Span ====================
+
+enum TraceType {
+  TRACE_TYPE_UNSPECIFIED = 0;
+  USER_REQUEST = 1;
+  SCHEDULED_TASK = 2;
+  HEARTBEAT = 3;
+  BACKGROUND_JOB = 4;
+  WEBHOOK = 5;
+  INTERNAL = 6;
+}
+
+enum TraceStatus {
+  TRACE_STATUS_UNSPECIFIED = 0;
+  TRACE_RUNNING = 1;
+  TRACE_COMPLETED = 2;
+  TRACE_FAILED = 3;
+  TRACE_TIMEOUT = 4;
+  TRACE_CANCELLED = 5;
+}
+
+enum SpanType {
+  SPAN_TYPE_UNSPECIFIED = 0;
+  AGENT_EXECUTION = 1;
+  AGENT_DELEGATION = 2;
+  LLM_REQUEST = 3;
+  LLM_STREAM = 4;
+  TOOL_CALL = 5;
+  MEMORY_READ = 6;
+  MEMORY_WRITE = 7;
+  MEMORY_SEARCH = 8;
+  HOOK_EXECUTION = 9;
+  WORKFLOW_STEP = 10;
+  CHANNEL_MESSAGE = 11;
+  SESSION_CREATE = 12;
+  SESSION_SEND = 13;
+  CUSTOM = 99;
+}
+
+enum SpanStatus {
+  SPAN_STATUS_UNSPECIFIED = 0;
+  SPAN_RUNNING = 1;
+  SPAN_OK = 2;
+  SPAN_ERROR = 3;
+  SPAN_TIMEOUT = 4;
+  SPAN_CANCELLED = 5;
+}
+
+message Trace {
+  string trace_id = 1;
+  string name = 2;
+  TraceType type = 3;
+  int64 start_time = 4;
+  int64 end_time = 5;
+  TraceStatus status = 6;
+  string root_span_id = 7;
+  map<string, string> metadata = 8;
+  repeated string tags = 9;
+  TokenUsageSummary total_usage = 10;
+  double total_cost = 11;
+}
+
+message Span {
+  string span_id = 1;
+  string trace_id = 2;
+  string parent_span_id = 3;
+  string name = 4;
+  SpanType type = 5;
+  int64 start_time = 6;
+  int64 end_time = 7;
+  int64 duration_ms = 8;
+  SpanStatus status = 9;
+  SpanError error = 10;
+  map<string, string> attributes = 11;
+  repeated SpanEvent events = 12;
+  LlmSpanDetail llm_detail = 13;
+  ToolSpanDetail tool_detail = 14;
+}
+
+message SpanError {
+  string message = 1;
+  string type = 2;
+  string stack_trace = 3;
+}
+
+message SpanEvent {
+  string name = 1;
+  int64 timestamp = 2;
+  map<string, string> attributes = 3;
+}
+
+// ==================== LLM Span Detail ====================
+
+message LlmSpanDetail {
+  string provider = 1;
+  string model = 2;
+  int32 input_tokens = 3;
+  int32 output_tokens = 4;
+  int32 thinking_tokens = 5;
+  int32 cache_hit_tokens = 6;
+  int32 cache_write_tokens = 7;
+  double cost = 8;
+  int64 time_to_first_token_ms = 9;
+  string finish_reason = 10;
+  int32 retry_count = 11;
+  bool thinking_enabled = 12;
+  int32 tool_call_count = 13;
+}
+
+// ==================== Tool Span Detail ====================
+
+message ToolSpanDetail {
+  string tool_name = 1;
+  string tool_category = 2;
+  int32 arguments_size = 3;
+  int32 result_size = 4;
+  string result_status = 5;  // success, error, timeout, blocked
+  bool safety_check_passed = 6;
+}
+
+// ==================== Token Usage ====================
+
+message TokenUsageSummary {
+  int64 input_tokens = 1;
+  int64 output_tokens = 2;
+  int64 thinking_tokens = 3;
+  int64 cache_hit_tokens = 4;
+  int64 cache_write_tokens = 5;
+  int64 total_tokens = 6;
+  int64 billed_tokens = 7;
+}
+
+// ==================== Trace Context (propagation) ====================
+
+message TraceContext {
+  string trace_id = 1;
+  string span_id = 2;
+  string parent_span_id = 3;
+  map<string, string> baggage = 4;
+}
+
+// ==================== Metrics ====================
+
+message MetricPoint {
+  string name = 1;
+  double value = 2;
+  int64 timestamp = 3;
+  map<string, string> labels = 4;
+}
+
+// 预定义指标名：
+// everflow.task.total, everflow.task.duration_ms
+// everflow.agent.active, everflow.agent.sessions
+// everflow.llm.tokens.input, everflow.llm.tokens.output
+// everflow.llm.latency_ms, everflow.llm.cost
+// everflow.tool.executions, everflow.tool.duration_ms
+// everflow.memory.operations, everflow.workflow.active
+
+// ==================== Audit Log ====================
+
+message AuditEntry {
+  string entry_id = 1;
+  int64 timestamp = 2;
+  string actor = 3;       // agent_id, user_id, system
+  string action = 4;      // tool.execute, session.create, config.change...
+  string resource = 5;    // 操作的资源标识
+  string detail = 6;      // JSON 详情
+  string trace_id = 7;
+  string session_id = 8;
+  AuditSeverity severity = 9;
+}
+
+enum AuditSeverity {
+  AUDIT_INFO = 0;
+  AUDIT_WARNING = 1;
+  AUDIT_CRITICAL = 2;
+}
+
+// ==================== Service ====================
+
+service ObserveService {
+  rpc GetTrace(GetTraceRequest) returns (GetTraceResponse);
+  rpc SearchTraces(SearchTracesRequest) returns (SearchTracesResponse);
+  rpc GetTokenUsage(GetTokenUsageRequest) returns (GetTokenUsageResponse);
+  rpc GetMetrics(GetMetricsRequest) returns (GetMetricsResponse);
+  rpc SearchAuditLog(SearchAuditLogRequest) returns (SearchAuditLogResponse);
+}
+
+message GetTraceRequest { string trace_id = 1; }
+message GetTraceResponse {
+  Trace trace = 1;
+  repeated Span spans = 2;
+}
+
+message SearchTracesRequest {
+  string name = 1;
+  TraceType type = 2;
+  TraceStatus status = 3;
+  int64 start_time_from = 4;
+  int64 start_time_to = 5;
+  int64 min_duration_ms = 6;
+  string agent_name = 7;
+  int32 limit = 8;
+  int32 offset = 9;
+}
+message SearchTracesResponse { repeated Trace traces = 1; }
+
+message GetTokenUsageRequest {
+  string group_by = 1;  // model, agent, session, trace
+  int64 from_time = 2;
+  int64 to_time = 3;
+}
+message GetTokenUsageResponse {
+  map<string, TokenUsageSummary> usage = 1;
+  double total_cost = 2;
+}
+
+message GetMetricsRequest {
+  repeated string metric_names = 1;
+  int64 from_time = 2;
+  int64 to_time = 3;
+  int64 step_ms = 4;
+}
+message GetMetricsResponse {
+  map<string, MetricSeries> series = 1;
+}
+message MetricSeries {
+  repeated MetricPoint points = 1;
+}
+
+message SearchAuditLogRequest {
+  string actor = 1;
+  string action = 2;
+  AuditSeverity min_severity = 3;
+  int64 from_time = 4;
+  int64 to_time = 5;
+  int32 limit = 6;
+}
+message SearchAuditLogResponse { repeated AuditEntry entries = 1; }

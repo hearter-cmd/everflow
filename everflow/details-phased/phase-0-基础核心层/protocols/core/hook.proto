@@ -1,0 +1,57 @@
+syntax = "proto3";
+package everflow.core;
+
+option java_package = "com.everflow.core.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/core";
+
+import "core/common.proto";
+
+enum HookTrigger {
+  HOOK_TRIGGER_UNSPECIFIED = 0;
+  PRE_LLM_CALL = 1;
+  POST_LLM_CALL = 2;
+  PRE_TOOL_USE = 3;
+  POST_TOOL_USE = 4;
+  ON_AGENT_START = 5;
+  ON_AGENT_STOP = 6;
+  ON_AGENT_ERROR = 7;
+  ON_TASK_CREATE = 8;
+  ON_TASK_COMPLETE = 9;
+  ON_WORKFLOW_START = 10;
+  ON_WORKFLOW_STEP = 11;
+  ON_WORKFLOW_END = 12;
+}
+
+message HookContext {
+  HookTrigger trigger = 1;
+  string agent_id = 2;
+  string task_id = 3;
+  string session_id = 4;
+  ToolCall tool_call = 5;
+  string tool_result = 6;
+  string error_message = 7;
+  Metadata metadata = 8;
+  bytes request_payload = 9;
+  bytes response_payload = 10;
+}
+
+message HookResult {
+  enum Action {
+    CONTINUE = 0;
+    MODIFY = 1;
+    ABORT = 2;
+    RETRY = 3;
+  }
+  Action action = 1;
+  HookContext modified_context = 2;
+  string abort_reason = 3;
+  int64 retry_delay_ms = 4;
+}
+
+message HookRegistration {
+  string name = 1;
+  HookTrigger trigger = 2;
+  int32 priority = 3;
+  bool enabled = 4;
+}

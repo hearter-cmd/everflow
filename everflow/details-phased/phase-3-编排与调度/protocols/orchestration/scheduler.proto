@@ -1,0 +1,51 @@
+syntax = "proto3";
+package everflow.orchestration;
+
+option java_package = "com.everflow.orchestration.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/orchestration";
+
+message CronJob {
+  string job_id = 1;
+  string name = 2;
+  string cron_expression = 3;
+  bool enabled = 4;
+  string timezone = 5;
+  oneof target {
+    string agent_name = 6;
+    string workflow_id = 7;
+  }
+  string task_description = 8;
+  int64 last_run_at = 9;
+  int64 next_run_at = 10;
+  int32 failure_count = 11;
+  int32 max_failures = 12;
+}
+
+message HeartbeatConfig {
+  int64 interval_ms = 1;
+  string agent_name = 2;
+  string task_description = 3;
+}
+
+service SchedulerService {
+  rpc AddJob(AddJobRequest) returns (AddJobResponse);
+  rpc RemoveJob(RemoveJobRequest) returns (RemoveJobResponse);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc PauseJob(PauseJobRequest) returns (PauseJobResponse);
+  rpc ResumeJob(ResumeJobRequest) returns (ResumeJobResponse);
+  rpc TriggerNow(TriggerNowRequest) returns (TriggerNowResponse);
+}
+
+message AddJobRequest { CronJob job = 1; }
+message AddJobResponse { string job_id = 1; }
+message RemoveJobRequest { string job_id = 1; }
+message RemoveJobResponse { bool success = 1; }
+message ListJobsRequest { bool include_disabled = 1; }
+message ListJobsResponse { repeated CronJob jobs = 1; }
+message PauseJobRequest { string job_id = 1; }
+message PauseJobResponse { bool success = 1; }
+message ResumeJobRequest { string job_id = 1; }
+message ResumeJobResponse { bool success = 1; }
+message TriggerNowRequest { string job_id = 1; }
+message TriggerNowResponse { string task_id = 1; }

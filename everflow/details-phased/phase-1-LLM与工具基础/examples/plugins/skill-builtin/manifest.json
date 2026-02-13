@@ -1,0 +1,55 @@
+{
+  "name": "everflow-skill-builtin",
+  "version": "1.0.0",
+  "description": "Built-in skills: git-master, code-review, spring-boot, frontend-design, doc-writing, test-expert",
+  "provides": [
+    {
+      "interface": "SkillScanner",
+      "implementation": "bundled",
+      "priority": 100
+    },
+    {
+      "interface": "SkillProvider",
+      "implementation": "git-master",
+      "priority": 100
+    },
+    {
+      "interface": "SkillProvider",
+      "implementation": "code-review",
+      "priority": 100
+    },
+    {
+      "interface": "SkillProvider",
+      "implementation": "spring-boot",
+      "priority": 100
+    },
+    {
+      "interface": "SkillProvider",
+      "implementation": "frontend-design",
+      "priority": 100
+    },
+    {
+      "interface": "SkillProvider",
+      "implementation": "doc-writing",
+      "priority": 100
+    },
+    {
+      "interface": "SkillProvider",
+      "implementation": "test-expert",
+      "priority": 100
+    }
+  ],
+  "requires": [
+    {
+      "name": "everflow-tools-builtin",
+      "version": "1.0.0"
+    }
+  ],
+  "hooks": [
+    {
+      "name": "skill-auto-activator",
+      "trigger": "ON_AGENT_START",
+      "priority": 50
+    }
+  ]
+}

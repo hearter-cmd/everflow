@@ -1,0 +1,330 @@
+# 实现计划: Everflow Phase 2 Advanced
+
+## 概述
+
+按优先级分阶段实现 31 个功能点。B 组（取消传播增强）和 A 组（Agent 增强）为 P0，C 组（技能系统）为 P1，D 组（分布式通信）为 P2。每个阶段结束后进行 git commit。所有代码使用 Kotlin，测试使用 Kotest FunSpec + 中文测试名。
+
+## Tasks
+
+- [x] 1. B 组基础: CancellableTask 与 CompositeTask
+  - [x] 1.1 实现 CancellableTask 抽象类
+    - 在 `everflow-task/cancel/` 下创建 `CancellableTask.kt`
+    - 实现模板方法: execute (注册监听器 → doExecute → onCancelled → cleanup)
+    - 实现 checkCancellation 和 withCancelSafe 辅助方法
+    - _Requirements: 1.1, 1.2, 1.3, 1.4_
+  - [x] 1.2 CancellableTask 属性测试
+    - **Property 1: CancellableTask cleanup 不变量**
+    - **Property 2: CancellableTask 取消回调触发**
+    - **Property 3: checkCancellation 与 token 状态一致**
+    - **Validates: Requirements 1.2, 1.3, 1.4**
+  - [x] 1.3 实现 CompositeTask 抽象类
+    - 在 `everflow-task/cancel/` 下创建 `CompositeTask.kt`
+    - 继承 CancellableTask，实现 createChildToken/addChild/executeChildren
+    - _Requirements: 2.1, 2.2, 2.3_
+  - [x] 1.4 CompositeTask 属性测试
+    - **Property 4: CompositeTask 取消级联**
+    - **Validates: Requirements 2.3**
+
+- [x] 2. B 组核心: TaskHierarchy 与 CascadingCanceller
+  - [x] 2.1 实现 TaskHierarchy
+    - 在 `everflow-task/hierarchy/` 下创建 `TaskHierarchy.kt`
+    - 使用 ConcurrentHashMap 实现双向映射 (children, parents)
+    - 实现 registerChild/unregister/getChildren/getParent/getAllDescendants/getAncestors
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
+  - [x] 2.2 TaskHierarchy 属性测试
+    - **Property 5: TaskHierarchy 注册/注销往返一致性**
+    - **Property 6: TaskHierarchy getAllDescendants 完整性**
+    - **Property 7: TaskHierarchy getAncestors 有序性**
+    - **Validates: Requirements 3.1, 3.2, 3.3, 3.4**
+  - [x] 2.3 实现 CascadingCanceller
+    - 在 `everflow-task/cancel/` 下创建 `CascadingCanceller.kt`
+    - 依赖 TaskHierarchy 获取后代，按深度逆序取消
+    - 单个失败记录日志继续，完成后发布 TaskCancelledEvent
+    - _Requirements: 4.1, 4.2, 4.3_
+  - [x] 2.4 CascadingCanceller 属性测试
+    - **Property 8: CascadingCanceller 自底向上取消顺序**
+    - **Validates: Requirements 4.1**
+
+- [x] 3. B 组核心: CleanupManager 与 ResourceGuard
+  - [x] 3.1 实现 CleanupManager
+    - 在 `everflow-task/cleanup/` 下创建 `CleanupManager.kt`
+    - ConcurrentHashMap 存储 taskId → 回调列表
+    - cleanup 按逆序执行，NonCancellable 上下文，单个失败不中断
+    - _Requirements: 5.1, 5.2, 5.3, 5.4_
+  - [x] 3.2 CleanupManager 属性测试
+    - **Property 9: CleanupManager 逆序执行**
+    - **Validates: Requirements 5.1, 5.2**
+  - [x] 3.3 实现 ResourceGuard
+    - 在 `everflow-task/cleanup/` 下创建 `ResourceGuard.kt`
+    - 泛型 `<T : Closeable>`，构造时自动注册清理回调
+    - _Requirements: 6.1, 6.2, 6.3, 6.4_
+  - [x] 3.4 ResourceGuard 属性测试
+    - **Property 10: ResourceGuard 自动清理**
+    - **Validates: Requirements 6.1, 6.4**
+
+- [x] 4. B 组增强: TaskManager 取消增强与 TimeoutManager
+  - [x] 4.1 扩展 TaskManager 接口和 DefaultTaskManager
+    - 在 TaskManager 接口中新增 gracefulCancel/forceCancel/cancelTasks/cancelAgentTasks
+    - 在 DefaultTaskManager 中实现，集成 CascadingCanceller 和 CleanupManager
+    - _Requirements: 7.1, 7.2, 7.3, 7.4_
+  - [x] 4.2 TaskManager 取消增强属性测试
+    - **Property 11: 批量取消完整性**
+    - **Property 12: 按 Agent 取消完整性**
+    - **Validates: Requirements 7.3, 7.4**
+  - [x] 4.3 实现 TimeoutManager
+    - 在 `everflow-task/timeout/` 下创建 `TimeoutManager.kt` 和 `TimeoutConfig.kt`
+    - 使用 CoroutineScope + delay 实现超时，超时后通过 CancellationToken 取消
+    - _Requirements: 8.1, 8.2, 8.3_
+  - [x] 4.4 TimeoutManager 单元测试
+    - 测试默认配置值、超时触发取消、配置更新
+    - _Requirements: 8.1, 8.2, 8.3_
+
+- [x] 5. B 组事件: 取消事件与可取消 LLM 调用
+  - [x] 5.1 实现取消事件
+    - 在 `everflow-task/event/` 下创建 `CancellationEvents.kt`
+    - 定义 CancellationRequestedEvent、TaskCancelledEvent、CancellationFailedEvent
+    - 在 DefaultTaskManager 的取消流程中集成事件发布
+    - _Requirements: 9.1, 9.2, 9.3_
+  - [x] 5.2 取消事件属性测试
+    - **Property 13: 取消事件发布一致性**
+    - **Validates: Requirements 9.1, 9.2**
+  - [x] 5.3 增强 AgentLoop 取消检查
+    - 在 AgentLoop 的 LLM 调用前和工具调用前增加 CancellationToken 检查
+    - 取消时返回 AgentResult.Error 包含取消原因
+    - _Requirements: 10.1, 10.2, 10.3_
+  - [x] 5.4 AgentLoop 取消检查属性测试
+    - **Property 14: AgentLoop 取消检查点**
+    - **Validates: Requirements 10.1, 10.2**
+
+- [ ] 6. Checkpoint - B 组完成
+  - 运行 `./gradlew :everflow-task:test :everflow-agent:test` 确保所有测试通过
+  - 执行 `git add -A && git commit -m "feat: Phase 2 Advanced - B组 取消传播增强"`
+  - 确保所有测试通过，如有问题请询问用户
+
+- [ ] 7. A 组基础: AgentConfig 与 ResponseParser
+  - [~] 7.1 实现 AgentConfig
+    - 在 `everflow-agent/config/` 下创建 `AgentConfig.kt`
+    - data class，init 块做防御性校验
+    - _Requirements: 13.1, 13.2_
+  - [~] 7.2 AgentConfig 属性测试
+    - **Property 17: AgentConfig 防御性校验**
+    - **Validates: Requirements 13.2**
+  - [~] 7.3 实现 ResponseParser 和 ResponseParserPrinter
+    - 在 `everflow-agent/executor/` 下创建 `ResponseParser.kt`
+    - 实现 ParsedResponse sealed class (Text/ToolCall/Mixed/Degraded)
+    - 解析工具调用标记，纯文本降级，异常降级
+    - 实现 ResponseParserPrinter 将 ParsedResponse 格式化为文本
+    - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5_
+  - [~] 7.4 ResponseParser 属性测试
+    - **Property 15: ResponseParser 往返一致性**
+    - **Property 16: ResponseParser 降级安全**
+    - **Validates: Requirements 12.3, 12.5**
+
+- [ ] 8. A 组核心: AgentSpecLoader 与 AgentFactory 增强
+  - [~] 8.1 实现 AgentSpecLoader 和 AgentSpecPrinter
+    - 在 `everflow-agent/spec/` 下创建 `AgentSpecLoader.kt` 和 `AgentSpecPrinter.kt`
+    - 使用 kotlinx.serialization 或手动解析 YAML/JSON
+    - 添加 kaml 依赖用于 YAML 解析
+    - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5_
+  - [~] 8.2 AgentSpecLoader 属性测试
+    - **Property 18: AgentSpec YAML 往返一致性**
+    - **Property 19: AgentSpecLoader 错误处理**
+    - **Validates: Requirements 14.3, 14.5**
+  - [~] 8.3 实现 EnhancedAgentFactory
+    - 在 `everflow-agent/api/` 下创建 `EnhancedAgentFactory.kt`
+    - 构造注入 LlmProvider、ToolRegistry、MemoryStore、HookManager
+    - 实现 ToolPolicy 过滤逻辑 (allowedTools → deniedTools)
+    - _Requirements: 15.1, 15.2, 15.3, 15.4_
+  - [~] 8.4 ToolPolicy 过滤属性测试
+    - **Property 20: ToolPolicy 过滤正确性**
+    - **Validates: Requirements 15.2, 15.3, 15.4**
+
+- [ ] 9. A 组增强: 会话事件、Hook 与流式执行
+  - [~] 9.1 实现会话事件
+    - 在 `everflow-agent/event/` 下创建 `SessionEvents.kt`
+    - 定义 SessionCreatedEvent、SessionStartedEvent、SessionCompletedEvent、SessionFailedEvent
+    - 在 DefaultSessionManager 中集成事件发布
+    - _Requirements: 16.1, 16.2, 16.3, 16.4_
+  - [~] 9.2 会话事件单元测试
+    - 测试会话生命周期各阶段的事件发布
+    - _Requirements: 16.1, 16.2, 16.3, 16.4_
+  - [~] 9.3 实现 ContextInjectorHook
+    - 在 `everflow-agent/hook/` 下创建 `ContextInjectorHook.kt`
+    - POST_TOOL_USE 触发，从工作目录向上遍历查找 AGENTS.md
+    - _Requirements: 17.1, 17.2, 17.3_
+  - [~] 9.4 ContextInjectorHook 属性测试
+    - **Property 21: ContextInjectorHook 注入条件**
+    - **Validates: Requirements 17.1, 17.2**
+  - [~] 9.5 实现 RulesInjectorHook
+    - 在 `everflow-agent/hook/` 下创建 `RulesInjectorHook.kt`
+    - POST_TOOL_USE 触发，glob 模式匹配规则文件
+    - _Requirements: 18.1, 18.2, 18.3, 18.4_
+  - [~] 9.6 RulesInjectorHook 属性测试
+    - **Property 22: RulesInjectorHook glob 匹配**
+    - **Validates: Requirements 18.1, 18.2, 18.4**
+  - [~] 9.7 实现 Agent.executeStream
+    - 在 Agent 接口中添加 executeStream 方法
+    - 在 AgentLoop 中实现流式执行，将 CompletionChunk 转换为 AgentChunk
+    - _Requirements: 11.1, 11.2, 11.3_
+  - [~] 9.8 流式执行属性测试
+    - **Property 23: 流式输出 chunk 映射**
+    - **Validates: Requirements 11.2**
+
+- [ ] 10. Checkpoint - A 组完成
+  - 运行 `./gradlew :everflow-agent:test` 确保所有测试通过
+  - 执行 `git add -A && git commit -m "feat: Phase 2 Advanced - A组 Agent模块增强"`
+  - 确保所有测试通过，如有问题请询问用户
+
+- [ ] 11. C 组: LSP 工具集成
+  - [~] 11.1 实现 LspClient 接口和数据模型
+    - 在 `everflow-skill/lsp/` 下创建 `LspClient.kt`、`LspModels.kt`、`LanguageServerConnection.kt`
+    - 定义 Position、Range、Location、Diagnostic、DocumentSymbol 等数据类
+    - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8_
+  - [~] 11.2 实现 7 个 LSP 工具
+    - 在 `everflow-skill/lsp/` 下创建 `LspTools.kt`
+    - 实现 LspDiagnosticsTool、LspRenameTool、LspGotoDefinitionTool、LspFindReferencesTool、LspSymbolsTool、LspCodeActionTool、LspPrepareRenameTool
+    - 每个工具实现 Tool 接口，注册到 ToolRegistry
+    - _Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7_
+  - [~] 11.3 LSP 工具单元测试
+    - 使用 MockK mock LspClient，测试各工具的参数解析和结果格式化
+    - _Requirements: 19.1-19.8_
+
+- [ ] 12. C 组: AST-Grep 与上下文注入
+  - [~] 12.1 实现 AstGrepSearchTool 和 AstGrepReplaceTool
+    - 在 `everflow-skill/astgrep/` 下创建 `AstGrepTools.kt`
+    - 封装 ast-grep CLI 调用，支持 search/replace/dryRun
+    - _Requirements: 20.1, 20.2, 20.3, 20.4_
+  - [~] 12.2 AST-Grep 工具单元测试
+    - Mock ProcessBuilder，测试命令构建和结果解析
+    - _Requirements: 20.1, 20.2, 20.3, 20.4_
+  - [~] 12.3 实现 DirectoryAgentsInjector 和 RulesInjector（技能层）
+    - 在 `everflow-skill/context/` 下创建上下文注入器
+    - DirectoryAgentsInjector: 从文件目录向上遍历查找 AGENTS.md
+    - RulesInjector: 从 .everflow/rules/*.md 按 globs 匹配
+    - _Requirements: 17.1, 17.2, 18.1, 18.2, 18.4_
+  - [~] 12.4 上下文注入器单元测试
+    - 使用临时目录测试文件遍历和 glob 匹配
+    - _Requirements: 17.1, 17.2, 18.1, 18.2_
+
+- [ ] 13. C 组: 会话工具与交互式终端
+  - [~] 13.1 实现会话工具集
+    - 在 `everflow-skill/session/` 下创建 SessionListTool、SessionReadTool、SessionSearchTool、SessionInfoTool
+    - 每个工具实现 Tool 接口，依赖 SessionManager
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5_
+  - [~] 13.2 会话工具单元测试
+    - Mock SessionManager，测试各工具的参数解析和错误处理
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5_
+  - [~] 13.3 实现 TmuxTool
+    - 在 `everflow-skill/terminal/` 下创建 `TmuxTool.kt`
+    - 封装 tmux 会话管理和命令执行
+    - _Requirements: 22.1, 22.2, 22.3_
+  - [~] 13.4 TmuxTool 单元测试
+    - Mock ProcessBuilder，测试 tmux 可用性检查和命令构建
+    - _Requirements: 22.1, 22.2, 22.3_
+
+- [ ] 14. Checkpoint - C 组完成
+  - 运行 `./gradlew :everflow-skill:test` 确保所有测试通过
+  - 执行 `git add -A && git commit -m "feat: Phase 2 Advanced - C组 技能系统与LSP工具"`
+  - 确保所有测试通过，如有问题请询问用户
+
+- [ ] 15. D 组基础: 新建 everflow-communication 模块
+  - [~] 15.1 创建 everflow-communication 模块结构
+    - 在 `settings.gradle.kts` 中添加模块
+    - 创建 `build.gradle.kts`，添加对 everflow-core、everflow-agent、everflow-task 的依赖
+    - 创建包结构: planner/、messenger/、group/、election/、model/、background/
+    - _Requirements: 23, 24, 25, 26, 27, 28_
+  - [~] 15.2 实现 MasterPlanner 接口和数据模型
+    - 在 `planner/` 下创建 MasterPlanner 接口、DistributedPlan、PlannedTask、PlanFeedback
+    - 实现 DefaultMasterPlanner
+    - _Requirements: 23.1, 23.2_
+  - [~] 15.3 实现 TaskDispatcher
+    - 在 `planner/` 下创建 TaskDispatcher 接口和 DefaultTaskDispatcher
+    - 实现能力标签匹配和负载均衡分配
+    - _Requirements: 23.3_
+  - [~] 15.4 实现 ProgressAggregator
+    - 在 `planner/` 下创建 ProgressAggregator 接口和 DefaultProgressAggregator
+    - 实现进度收集、全局汇总和阻塞检测
+    - _Requirements: 23.4_
+  - [~] 15.5 主节点规划单元测试
+    - 测试任务分发的能力匹配和负载均衡
+    - _Requirements: 23.1, 23.2, 23.3, 23.4_
+
+- [ ] 16. D 组核心: Agent 通信与群组管理
+  - [~] 16.1 实现 AgentMessenger 接口和 DefaultAgentMessenger
+    - 在 `messenger/` 下创建 AgentMessenger 接口、AgentMessage 数据类
+    - 实现 sendTo/sendToGroup/broadcast/request/subscribe
+    - _Requirements: 24.1, 24.2, 24.3, 24.4_
+  - [~] 16.2 AgentMessenger 单元测试
+    - 测试点对点、广播和请求-响应模式
+    - _Requirements: 24.1, 24.2, 24.3, 24.4_
+  - [~] 16.3 实现 GroupManager 接口和 DefaultGroupManager
+    - 在 `group/` 下创建 GroupManager 接口、AgentGroup、GroupType
+    - 实现 createTaskGroup/createTopicGroup/join/leave/broadcastToGroup
+    - _Requirements: 25.1, 25.2, 25.3, 25.4_
+  - [~] 16.4 GroupManager 属性测试
+    - **Property 25: GroupManager 成员管理**
+    - **Validates: Requirements 25.3, 25.4**
+
+- [ ] 17. D 组增强: 选举、调度与后台任务
+  - [~] 17.1 实现 MasterElection 接口和 DefaultMasterElection
+    - 在 `election/` 下创建 MasterElection 接口、ElectionResult
+    - 实现 campaign/currentMaster/onMasterLost/isMaster
+    - _Requirements: 26.1, 26.2, 26.3_
+  - [~] 17.2 MasterElection 单元测试
+    - 测试选举流程和主节点丢失回调
+    - _Requirements: 26.1, 26.2, 26.3_
+  - [~] 17.3 实现 ModelSelectionStrategy 接口和 DefaultModelSelectionStrategy
+    - 在 `model/` 下创建 ModelSelectionStrategy 接口、TaskType 枚举
+    - 实现按任务类型映射模型的策略
+    - _Requirements: 27.1, 27.2, 27.3_
+  - [~] 17.4 ModelSelectionStrategy 属性测试
+    - **Property 24: ModelSelectionStrategy 映射一致性**
+    - **Validates: Requirements 27.1**
+  - [~] 17.5 实现 BackgroundTaskManager 接口和 DefaultBackgroundTaskManager
+    - 在 `background/` 下创建 BackgroundTaskManager 接口、BackgroundTask、BackgroundTaskStatus
+    - 实现 backgroundCurrentTask/listTasks/getTask/onTaskComplete
+    - _Requirements: 28.1, 28.2, 28.3_
+  - [~] 17.6 BackgroundTaskManager 单元测试
+    - 测试后台任务转换、列表查询和完成回调
+    - _Requirements: 28.1, 28.2, 28.3_
+
+- [ ] 18. D 组增强: 会话高级操作
+  - [~] 18.1 扩展 SessionManager 接口
+    - 在 SessionManager 接口中新增 resume/fork/rename/tag/compact/contextUsage
+    - 定义 ContextUsageInfo 数据类
+    - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.5, 29.6_
+  - [~] 18.2 实现 DefaultSessionManager 高级操作
+    - 在 DefaultSessionManager 中实现所有新增方法
+    - fork 创建会话状态的深拷贝
+    - compact 压缩消息历史
+    - _Requirements: 29.1, 29.2, 29.3, 29.4, 29.5, 29.6_
+  - [~] 18.3 会话高级操作属性测试
+    - **Property 26: SessionManager fork 独立性**
+    - **Validates: Requirements 29.2**
+  - [~] 18.4 会话高级操作单元测试
+    - 测试 resume、rename、tag、compact、contextUsage 的具体场景
+    - _Requirements: 29.1, 29.3, 29.4, 29.5, 29.6_
+
+- [ ] 19. Checkpoint - D 组完成
+  - 运行 `./gradlew :everflow-communication:test :everflow-agent:test` 确保所有测试通过
+  - 执行 `git add -A && git commit -m "feat: Phase 2 Advanced - D组 分布式Agent通信"`
+  - 确保所有测试通过，如有问题请询问用户
+
+- [ ] 20. 最终集成与验证
+  - [~] 20.1 全模块集成验证
+    - 运行全量测试: `./gradlew test`
+    - 验证模块间依赖正确
+    - 检查无循环依赖
+    - _Requirements: 全部_
+  - [~] 20.2 最终 git commit
+    - 执行 `git add -A && git commit -m "feat: Phase 2 Advanced - 全部完成"`
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for faster MVP
+- 每个 Checkpoint 任务包含 git commit，确保增量提交
+- B 组和 A 组为 P0 优先级，应优先完成
+- C 组为 P1，D 组为 P2，可根据实际需要调整顺序
+- 属性测试使用 Kotest Property (`io.kotest.property`)，最少 100 次迭代
+- 单元测试使用 Kotest FunSpec + 中文测试名
+- 所有 data class 使用 val，init 块做防御性校验

@@ -1,0 +1,41 @@
+# 代码审查工作流示例
+name: code-review
+description: "自动化代码审查：探索 → 分析 → 审查 → 报告"
+timeout_ms: 600000
+
+variables:
+  target_path: "./src"
+  review_focus: "安全性、性能、可维护性"
+
+nodes:
+  - id: explore
+    name: 代码探索
+    type: agent_task
+    agent: explore
+    task: "探索 ${target_path} 目录结构，列出关键文件和模块"
+
+  - id: analyze
+    name: 架构分析
+    type: agent_task
+    agent: oracle
+    task: "基于探索结果，分析代码架构，重点关注 ${review_focus}"
+
+  - id: review
+    name: 代码审查
+    type: agent_task
+    agent: developer
+    task: "根据架构分析结果，逐文件审查代码质量"
+
+  - id: report
+    name: 生成报告
+    type: agent_task
+    agent: developer
+    task: "汇总所有审查结果，生成 Markdown 格式的代码审查报告"
+
+edges:
+  - from: explore
+    to: analyze
+  - from: analyze
+    to: review
+  - from: review
+    to: report

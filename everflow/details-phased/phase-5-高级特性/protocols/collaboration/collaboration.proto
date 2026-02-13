@@ -1,0 +1,230 @@
+syntax = "proto3";
+package everflow.collaboration;
+
+option java_package = "com.everflow.collaboration.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/collaboration";
+
+import "core/common.proto";
+import "agent/agent.proto";
+
+// ==================== Agent 角色体系 ====================
+
+enum RoleType {
+  ROLE_TYPE_UNSPECIFIED = 0;
+  ORCHESTRATOR = 1;   // 协调器（Sisyphus）
+  PLANNER = 2;        // 规划师（Prometheus）
+  EXECUTOR = 3;       // 执行者（Developer, Hephaestus）
+  REVIEWER = 4;       // 审查者（Oracle, Momus）
+  RESEARCHER = 5;     // 研究者（Librarian, Explore）
+}
+
+message AgentRoleSpec {
+  RoleType type = 1;
+  string description = 2;
+  repeated string responsibilities = 3;
+  repeated string constraints = 4;
+}
+
+// ==================== 任务类别（智能委托） ====================
+
+enum TaskCategory {
+  TASK_CATEGORY_UNSPECIFIED = 0;
+  VISUAL_ENGINEERING = 1;   // 前端/UI
+  ULTRABRAIN = 2;           // 深度推理
+  ARTISTRY = 3;             // 创意任务
+  QUICK = 4;                // 简单修改
+  UNSPECIFIED_LOW = 5;      // 低工作量
+  UNSPECIFIED_HIGH = 6;     // 高工作量
+  WRITING = 7;              // 文档写作
+}
+
+// ==================== 后台任务 ====================
+
+enum BackgroundTaskStatus {
+  BG_TASK_UNSPECIFIED = 0;
+  BG_TASK_RUNNING = 1;
+  BG_TASK_COMPLETED = 2;
+  BG_TASK_FAILED = 3;
+  BG_TASK_CANCELLED = 4;
+}
+
+message BackgroundTask {
+  string task_id = 1;
+  string agent_name = 2;
+  string prompt = 3;
+  BackgroundTaskStatus status = 4;
+  string result = 5;
+  int64 started_at = 6;
+  int64 completed_at = 7;
+  string session_id = 8;
+}
+
+// ==================== Agent 组模板 ====================
+
+message AgentGroupTemplate {
+  string template_id = 1;
+  string name = 2;
+  string description = 3;
+  repeated AgentGroupMember members = 4;
+  GroupExecutionStrategy strategy = 5;
+}
+
+message AgentGroupMember {
+  string agent_name = 1;
+  string role_in_group = 2;  // lead, worker, reviewer
+  string task_template = 3;  // 任务模板（支持变量替换）
+}
+
+enum GroupExecutionStrategy {
+  GROUP_STRATEGY_UNSPECIFIED = 0;
+  PARALLEL = 1;          // 所有成员并行执行
+  SEQUENTIAL = 2;        // 按顺序执行
+  LEADER_DELEGATE = 3;   // Leader 分配任务
+  ROUND_ROBIN = 4;       // 轮询分配
+}
+
+// ==================== Agent 间通信 ====================
+
+message AgentMessage {
+  string message_id = 1;
+  string from_agent = 2;
+  string to_agent = 3;       // 空 = 广播
+  string topic = 4;
+  string content = 5;
+  int64 timestamp = 6;
+  MessagePriority priority = 7;
+  map<string, string> metadata = 8;
+}
+
+enum MessagePriority {
+  PRIORITY_NORMAL = 0;
+  PRIORITY_HIGH = 1;
+  PRIORITY_URGENT = 2;
+}
+
+// ==================== 共享黑板 ====================
+
+message BlackboardEntry {
+  string key = 1;
+  string value = 2;
+  string author = 3;       // 写入的 agent
+  int64 timestamp = 4;
+  int64 version = 5;
+}
+
+// ==================== TODO 管理 ====================
+
+enum TodoStatus {
+  TODO_PENDING = 0;
+  TODO_IN_PROGRESS = 1;
+  TODO_COMPLETED = 2;
+  TODO_CANCELLED = 3;
+}
+
+message TodoItem {
+  string id = 1;
+  string content = 2;
+  TodoStatus status = 3;
+  int32 priority = 4;
+  int64 created_at = 5;
+  int64 completed_at = 6;
+  string assigned_agent = 7;
+}
+
+// ==================== 关键词模式 ====================
+
+enum ActivationMode {
+  MODE_UNSPECIFIED = 0;
+  ULTRAWORK = 1;
+  PARALLEL_SEARCH = 2;
+  DEEP_ANALYSIS = 3;
+  EXTENDED_THINKING = 4;
+}
+
+// ==================== Service ====================
+
+service CollaborationService {
+  // 后台任务
+  rpc SpawnBackground(SpawnBackgroundRequest) returns (SpawnBackgroundResponse);
+  rpc GetBackgroundTask(GetBackgroundTaskRequest) returns (BackgroundTask);
+  rpc CancelBackgroundTask(CancelBackgroundTaskRequest) returns (CancelBackgroundTaskResponse);
+  rpc ListBackgroundTasks(ListBackgroundTasksRequest) returns (ListBackgroundTasksResponse);
+
+  // Agent 组
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc ExecuteGroup(ExecuteGroupRequest) returns (ExecuteGroupResponse);
+
+  // Agent 间通信
+  rpc SendAgentMessage(SendAgentMessageRequest) returns (SendAgentMessageResponse);
+  rpc SubscribeMessages(SubscribeMessagesRequest) returns (stream AgentMessage);
+
+  // 共享黑板
+  rpc WriteBlackboard(WriteBlackboardRequest) returns (WriteBlackboardResponse);
+  rpc ReadBlackboard(ReadBlackboardRequest) returns (ReadBlackboardResponse);
+
+  // TODO 管理
+  rpc CreateTodos(CreateTodosRequest) returns (CreateTodosResponse);
+  rpc CompleteTodo(CompleteTodoRequest) returns (CompleteTodoResponse);
+  rpc ListTodos(ListTodosRequest) returns (ListTodosResponse);
+
+  // 智能委托
+  rpc SmartDelegate(SmartDelegateRequest) returns (SmartDelegateResponse);
+}
+
+message SpawnBackgroundRequest {
+  string agent_name = 1;
+  string prompt = 2;
+  repeated string skills = 3;
+}
+message SpawnBackgroundResponse { string task_id = 1; }
+message GetBackgroundTaskRequest { string task_id = 1; }
+message CancelBackgroundTaskRequest { string task_id = 1; }
+message CancelBackgroundTaskResponse { bool success = 1; }
+message ListBackgroundTasksRequest { BackgroundTaskStatus status_filter = 1; }
+message ListBackgroundTasksResponse { repeated BackgroundTask tasks = 1; }
+
+message CreateGroupRequest { AgentGroupTemplate template = 1; }
+message CreateGroupResponse { string group_id = 1; }
+message ExecuteGroupRequest {
+  string group_id = 1;
+  string task = 2;
+  map<string, string> variables = 3;
+}
+message ExecuteGroupResponse {
+  map<string, string> results = 1;  // agent_name → result
+}
+
+message SendAgentMessageRequest { AgentMessage message = 1; }
+message SendAgentMessageResponse { bool success = 1; }
+message SubscribeMessagesRequest {
+  string agent_name = 1;
+  string topic = 2;
+}
+
+message WriteBlackboardRequest { BlackboardEntry entry = 1; }
+message WriteBlackboardResponse { int64 version = 1; }
+message ReadBlackboardRequest { string key = 1; }
+message ReadBlackboardResponse { BlackboardEntry entry = 1; }
+
+message CreateTodosRequest { repeated string items = 1; string session_id = 2; }
+message CreateTodosResponse { repeated TodoItem todos = 1; }
+message CompleteTodoRequest { string todo_id = 1; }
+message CompleteTodoResponse { bool success = 1; TodoItem next = 2; }
+message ListTodosRequest { string session_id = 1; TodoStatus status_filter = 2; }
+message ListTodosResponse { repeated TodoItem todos = 1; }
+
+message SmartDelegateRequest {
+  TaskCategory category = 1;
+  string agent_name = 2;     // 可选，直接指定 agent
+  string prompt = 3;
+  repeated string skills = 4;
+  bool run_in_background = 5;
+  string resume_session_id = 6;  // 可选，恢复会话
+}
+message SmartDelegateResponse {
+  oneof result {
+    string output = 1;        // 同步完成
+    string background_task_id = 2;  // 后台任务 ID
+  }
+}

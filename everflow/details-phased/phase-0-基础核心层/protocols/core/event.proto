@@ -1,0 +1,75 @@
+syntax = "proto3";
+package everflow.core;
+
+option java_package = "com.everflow.core.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/core";
+
+import "core/common.proto";
+
+// ==================== 事件基础 ====================
+
+// 事件类型采用 "domain.action" 命名约定（字符串），不用枚举
+// 新增事件类型不需要修改协议文件
+// 预定义：agent.started, agent.completed, agent.failed,
+//         task.created, task.completed, task.cancelled,
+//         workflow.started, workflow.completed,
+//         tool.executed, scheduler.job_triggered,
+//         channel.message_received
+
+message Event {
+  string event_id = 1;
+  string event_type = 2;
+  string source = 3;
+  Timestamp timestamp = 4;
+  bytes payload = 5;
+  Metadata metadata = 6;
+}
+
+// ==================== 预定义事件体 ====================
+
+message AgentStartedPayload {
+  string agent_id = 1;
+  string agent_name = 2;
+  string session_id = 3;
+}
+
+message AgentCompletedPayload {
+  string agent_id = 1;
+  string task_id = 2;
+  string status = 3;
+  int64 duration_ms = 4;
+  TokenUsage token_usage = 5;
+}
+
+message TaskCreatedPayload {
+  string task_id = 1;
+  string task_type = 2;
+  string assigned_agent = 3;
+}
+
+message TaskCompletedPayload {
+  string task_id = 1;
+  bool success = 2;
+  int64 duration_ms = 3;
+}
+
+message ToolExecutedPayload {
+  string tool_name = 1;
+  string agent_id = 2;
+  bool success = 3;
+  int64 duration_ms = 4;
+}
+
+message WorkflowStartedPayload {
+  string workflow_id = 1;
+  string workflow_name = 2;
+  int32 total_steps = 3;
+}
+
+message WorkflowCompletedPayload {
+  string workflow_id = 1;
+  bool success = 2;
+  int32 completed_steps = 3;
+  int64 duration_ms = 4;
+}

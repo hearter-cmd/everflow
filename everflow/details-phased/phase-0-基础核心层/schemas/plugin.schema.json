@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Everflow Plugin Manifest",
+  "description": "语言无关的插件声明规范，替代 Java SPI 机制",
+  "type": "object",
+  "required": ["name", "version", "provides"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "插件唯一名称",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "provides": {
+      "type": "array",
+      "description": "该插件提供的接口实现列表",
+      "items": {
+        "type": "object",
+        "required": ["interface", "implementation"],
+        "properties": {
+          "interface": {
+            "type": "string",
+            "description": "实现的接口名：LlmProvider, EmbeddingProvider, Tool, MemoryStore, WisdomStore, DocumentRetriever, Channel, Hook",
+            "enum": [
+              "LlmProvider",
+              "EmbeddingProvider",
+              "Tool",
+              "SkillScanner",
+              "SkillProvider",
+              "MemoryStore",
+              "WisdomStore",
+              "DocumentRetriever",
+              "Channel",
+              "Hook",
+              "StateStore",
+              "DistributedLock",
+              "TaskDispatcher"
+            ]
+          },
+          "implementation": {
+            "type": "string",
+            "description": "实现标识名，如 anthropic, openai, file-memory"
+          },
+          "priority": {
+            "type": "integer",
+            "default": 0,
+            "description": "优先级，数字越大越高"
+          },
+          "config_schema": {
+            "type": "string",
+            "description": "该实现的配置 JSON Schema 文件路径（相对于插件根目录）"
+          }
+        }
+      }
+    },
+    "requires": {
+      "type": "array",
+      "description": "依赖的其他插件",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "version": { "type": "string" }
+        }
+      }
+    },
+    "hooks": {
+      "type": "array",
+      "description": "注册的 Hook 列表",
+      "items": {
+        "type": "object",
+        "required": ["name", "trigger"],
+        "properties": {
+          "name": { "type": "string" },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "PRE_LLM_CALL", "POST_LLM_CALL",
+              "PRE_TOOL_USE", "POST_TOOL_USE",
+              "ON_AGENT_START", "ON_AGENT_STOP", "ON_AGENT_ERROR",
+              "ON_TASK_CREATE", "ON_TASK_COMPLETE",
+              "ON_WORKFLOW_START", "ON_WORKFLOW_STEP", "ON_WORKFLOW_END"
+            ]
+          },
+          "priority": { "type": "integer", "default": 0 }
+        }
+      }
+    }
+  }
+}

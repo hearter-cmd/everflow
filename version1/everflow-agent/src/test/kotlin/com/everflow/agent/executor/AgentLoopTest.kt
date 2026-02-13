@@ -20,7 +20,6 @@ import com.everflow.task.cancel.CancellationToken
 import com.everflow.task.cancel.TaskCancelledException
 import com.everflow.tools.api.ToolExecutor
 import com.everflow.tools.model.ToolResult
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -158,7 +157,7 @@ class AgentLoopTest : FunSpec({
 
     // ===== Req 15.5: 取消令牌 =====
 
-    test("取消令牌 — 执行前已取消时抛出 TaskCancelledException") {
+    test("取消令牌 — 执行前已取消时返回 CANCELLED 错误") {
         val llm = mockk<LlmProvider>()
         val toolExec = mockk<ToolExecutor>()
         val hookMgr = HookManager()
@@ -166,15 +165,16 @@ class AgentLoopTest : FunSpec({
         token.cancel()
 
         val loop = AgentLoop(llm, toolExec, hookMgr)
+        val result = loop.execute(mockAgent(), "Do something", testContext, token)
 
-        shouldThrow<TaskCancelledException> {
-            loop.execute(mockAgent(), "Do something", testContext, token)
-        }
+        result.shouldBeInstanceOf<AgentResult.Error>()
+        result.code shouldBe "CANCELLED"
+        result.retryable shouldBe false
 
         coVerify(exactly = 0) { llm.complete(any()) }
     }
 
-    test("取消令牌 — 工具执行期间取消时抛出 TaskCancelledException") {
+    test("取消令牌 — 工具执行期间取消时返回 CANCELLED 错误") {
         val llm = mockk<LlmProvider>()
         val toolExec = mockk<ToolExecutor>()
         val hookMgr = HookManager()
@@ -196,10 +196,11 @@ class AgentLoopTest : FunSpec({
         }
 
         val loop = AgentLoop(llm, toolExec, hookMgr)
+        val result = loop.execute(mockAgent(), "Run slow tool", testContext, token)
 
-        shouldThrow<TaskCancelledException> {
-            loop.execute(mockAgent(), "Run slow tool", testContext, token)
-        }
+        result.shouldBeInstanceOf<AgentResult.Error>()
+        result.code shouldBe "CANCELLED"
+        result.retryable shouldBe false
     }
 
     // ===== Req 15.6: Hook 调用 =====

@@ -1,0 +1,177 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Everflow Configuration",
+  "description": "Everflow 引擎主配置文件 Schema",
+  "type": "object",
+  "properties": {
+    "engine": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "default": "everflow" },
+        "timezone": { "type": "string", "default": "UTC" },
+        "max_concurrent_agents": { "type": "integer", "default": 5, "minimum": 1 },
+        "default_timeout_ms": { "type": "integer", "default": 1800000, "minimum": 1000 }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "properties": {
+        "default_provider": { "type": "string" },
+        "providers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/ProviderConfig"
+          }
+        }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "storage_path": { "type": "string", "default": "./memory" },
+        "retrieval_provider": {
+          "type": "string",
+          "enum": ["pageindex", "vector", "keyword"],
+          "default": "keyword"
+        },
+        "vector_enabled": { "type": "boolean", "default": false },
+        "vector_index_path": { "type": "string", "default": "./memory/.vectors" }
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/AgentConfig"
+      }
+    },
+    "scheduler": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "timezone": { "type": "string", "default": "Asia/Shanghai" },
+        "heartbeat_interval_ms": { "type": "integer", "default": 1800000 },
+        "jobs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/JobConfig"
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/ChannelConfig"
+      }
+    },
+    "resilience": {
+      "type": "object",
+      "description": "容灾与降级配置",
+      "properties": {
+        "llm_fallback_chain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["claude-sonnet-4", "claude-haiku-4", "cache"]
+        },
+        "memory_fallback_chain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["pageindex", "vector", "keyword", "none"]
+        },
+        "circuit_breaker": {
+          "type": "object",
+          "properties": {
+            "failure_threshold": { "type": "integer", "default": 5 },
+            "reset_timeout_ms": { "type": "integer", "default": 30000 }
+          }
+        },
+        "retry": {
+          "type": "object",
+          "properties": {
+            "max_attempts": { "type": "integer", "default": 3 },
+            "initial_delay_ms": { "type": "integer", "default": 1000 },
+            "max_delay_ms": { "type": "integer", "default": 30000 },
+            "backoff_multiplier": { "type": "number", "default": 2.0 }
+          }
+        }
+      }
+    },
+    "distributed": {
+      "type": "object",
+      "description": "分布式预留配置（单体阶段可忽略）",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "state_store": {
+          "type": "string",
+          "enum": ["memory", "redis", "etcd"],
+          "default": "memory"
+        },
+        "event_bus": {
+          "type": "string",
+          "enum": ["memory", "nats", "redis-streams"],
+          "default": "memory"
+        },
+        "lock_provider": {
+          "type": "string",
+          "enum": ["local", "redis", "etcd"],
+          "default": "local"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "ProviderConfig": {
+      "type": "object",
+      "required": ["api_key"],
+      "properties": {
+        "api_key": { "type": "string" },
+        "base_url": { "type": "string" },
+        "default_model": { "type": "string" },
+        "timeout_ms": { "type": "integer", "default": 60000 },
+        "max_retries": { "type": "integer", "default": 3 }
+      }
+    },
+    "AgentConfig": {
+      "type": "object",
+      "properties": {
+        "model": { "type": "string" },
+        "temperature": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.7 },
+        "max_tokens": { "type": "integer", "minimum": 1, "default": 4096 },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "system_prompt": { "type": "string" },
+        "timeout_ms": { "type": "integer" },
+        "role": {
+          "type": "string",
+          "enum": ["coordinator", "specialist", "advisor", "executor"],
+          "default": "specialist"
+        }
+      }
+    },
+    "JobConfig": {
+      "type": "object",
+      "required": ["cron"],
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "cron": { "type": "string" },
+        "agent": { "type": "string" },
+        "workflow": { "type": "string" },
+        "task": { "type": "string" }
+      }
+    },
+    "ChannelConfig": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["discord", "telegram", "slack", "webhook", "console", "websocket"]
+        },
+        "enabled": { "type": "boolean", "default": true },
+        "config": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    }
+  }
+}

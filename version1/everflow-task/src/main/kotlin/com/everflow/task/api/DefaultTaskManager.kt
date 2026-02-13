@@ -3,12 +3,22 @@ package com.everflow.task.api
 import com.everflow.core.api.AbstractLifecycle
 import com.everflow.core.event.EventBus
 import com.everflow.core.event.TaskCreatedEvent
+import com.everflow.task.cancel.CancellationReason
+import com.everflow.task.cancel.CancellationToken
+import com.everflow.task.cancel.CascadingCanceller
+import com.everflow.task.cleanup.CleanupManager
 import com.everflow.task.dependency.DependencyGraph
+import com.everflow.task.event.CancellationFailedEvent
+import com.everflow.task.event.CancellationRequestedEvent
 import com.everflow.task.event.TaskAssignedEvent
+import com.everflow.task.event.TaskCancelledEvent
 import com.everflow.task.event.TaskStateChangedEvent
+import com.everflow.task.hierarchy.TaskHierarchy
 import com.everflow.task.model.*
 import com.everflow.task.queue.PriorityTaskQueue
 import com.everflow.task.state.TaskStateMachine
+import kotlinx.coroutines.withTimeoutOrNull
+import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -16,15 +26,23 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * 使用 ConcurrentHashMap 存储任务，TaskStateMachine 管理状态转换，
  * PriorityTaskQueue 管理任务队列，DependencyGraph 管理依赖关系，
- * EventBus 发布事件。
+ * EventBus 发布事件。集成 CascadingCanceller 和 CleanupManager 支持
+ * 优雅取消、强制取消、批量取消和按 Agent 取消。
  */
 class DefaultTaskManager(
     private val eventBus: EventBus,
     private val taskQueue: TaskQueue = PriorityTaskQueue(),
     private val dependencyGraph: DependencyGraph = DependencyGraph(),
+    private val hierarchy: TaskHierarchy = TaskHierarchy(),
+    private val cleanupManager: CleanupManager = CleanupManager(),
 ) : TaskManager, AbstractLifecycle() {
 
+    private val logger = LoggerFactory.getLogger(DefaultTaskManager::class.java)
     private val tasks = ConcurrentHashMap<String, Task>()
+    private val tokenRegistry = ConcurrentHashMap<String, CancellationToken>()
+    private val cascadingCanceller by lazy {
+        CascadingCanceller(hierarchy, tokenRegistry, eventBus)
+    }
 
     override suspend fun doStart() {
         // 无需额外初始化
@@ -135,6 +153,113 @@ class DefaultTaskManager(
         )
 
         return cancelled
+    }
+
+    override suspend fun gracefulCancel(taskId: String, reason: String, gracefulTimeoutMs: Long): Task? {
+        val task = tasks[taskId] ?: return null
+        val cancellationReason = CancellationReason.Custom(reason)
+
+        eventBus.publish(
+            CancellationRequestedEvent(
+                taskId = taskId,
+                reason = cancellationReason,
+                requestedBy = "TaskManager",
+            ),
+        )
+
+        try {
+            // 通过 CancellationToken 发送取消请求
+            tokenRegistry[taskId]?.cancel(cancellationReason)
+
+            // 等待最多 gracefulTimeoutMs 让任务自行完成清理
+            val cleanupResult = withTimeoutOrNull(gracefulTimeoutMs) {
+                cleanupManager.cleanup(taskId)
+                true
+            }
+
+            // 级联取消后代任务
+            cascadingCanceller.cancelCascading(taskId, cancellationReason)
+
+            val cancelled = TaskStateMachine.transition(task, TaskState.CANCELLED)
+            tasks[taskId] = cancelled
+
+            eventBus.publish(
+                TaskCancelledEvent(
+                    taskId = taskId,
+                    reason = cancellationReason,
+                    graceful = true,
+                    cleanupSuccessful = cleanupResult == true,
+                ),
+            )
+
+            return cancelled
+        } catch (e: Exception) {
+            logger.error("Graceful cancel failed for task {}: {}", taskId, e.message)
+            eventBus.publish(
+                CancellationFailedEvent(
+                    taskId = taskId,
+                    reason = cancellationReason,
+                    error = e.message ?: "Unknown error",
+                ),
+            )
+            throw e
+        }
+    }
+
+    override suspend fun forceCancel(taskId: String, reason: String): Task? {
+        val task = tasks[taskId] ?: return null
+        val cancellationReason = CancellationReason.Custom(reason)
+
+        eventBus.publish(
+            CancellationRequestedEvent(
+                taskId = taskId,
+                reason = cancellationReason,
+                requestedBy = "TaskManager",
+            ),
+        )
+
+        try {
+            // 立即取消，不等待清理
+            tokenRegistry[taskId]?.cancel(cancellationReason)
+
+            // 级联取消后代任务
+            cascadingCanceller.cancelCascading(taskId, cancellationReason)
+
+            val cancelled = TaskStateMachine.transition(task, TaskState.CANCELLED)
+            tasks[taskId] = cancelled
+
+            eventBus.publish(
+                TaskCancelledEvent(
+                    taskId = taskId,
+                    reason = cancellationReason,
+                    graceful = false,
+                    cleanupSuccessful = false,
+                ),
+            )
+
+            return cancelled
+        } catch (e: Exception) {
+            logger.error("Force cancel failed for task {}: {}", taskId, e.message)
+            eventBus.publish(
+                CancellationFailedEvent(
+                    taskId = taskId,
+                    reason = cancellationReason,
+                    error = e.message ?: "Unknown error",
+                ),
+            )
+            throw e
+        }
+    }
+
+    override suspend fun cancelTasks(taskIds: List<String>, reason: String): List<Task> {
+        return taskIds.mapNotNull { taskId -> gracefulCancel(taskId, reason) }
+    }
+
+    override suspend fun cancelAgentTasks(agentId: String, reason: String): List<Task> {
+        val agentTaskIds = tasks.values
+            .filter { it.metadata.assignedAgent == agentId && !TaskStateMachine.isTerminal(it.state) }
+            .map { it.id }
+        return cancelTasks(agentTaskIds, reason)
     }
 
     override suspend fun retry(taskId: String): Task? {

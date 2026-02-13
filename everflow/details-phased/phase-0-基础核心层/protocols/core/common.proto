@@ -1,0 +1,104 @@
+syntax = "proto3";
+package everflow.core;
+
+option java_package = "com.everflow.core.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/core";
+
+// ==================== 通用标识 ====================
+
+message EntityId {
+  string value = 1;
+  string prefix = 2;
+}
+
+message Timestamp {
+  int64 epoch_millis = 1;
+  string timezone = 2;
+}
+
+// ==================== 统一结果类型 ====================
+
+message Result {
+  bool success = 1;
+  oneof payload {
+    bytes data = 2;
+    ErrorInfo error = 3;
+  }
+}
+
+message ErrorInfo {
+  string code = 1;
+  string message = 2;
+  string detail = 3;
+  map<string, string> metadata = 4;
+  bool retryable = 5;
+}
+
+// ==================== 错误码 ====================
+
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  INTERNAL_ERROR = 1;
+  VALIDATION_ERROR = 2;
+  NOT_FOUND = 3;
+  TIMEOUT = 4;
+  PERMISSION_DENIED = 5;
+  RETRY_EXHAUSTED = 6;
+
+  LLM_API_ERROR = 100;
+  LLM_RATE_LIMIT = 101;
+  LLM_CONTEXT_TOO_LONG = 102;
+  LLM_MODEL_UNAVAILABLE = 103;
+
+  TOOL_NOT_FOUND = 200;
+  TOOL_EXECUTION_ERROR = 201;
+  TOOL_APPROVAL_REQUIRED = 202;
+  TOOL_DANGEROUS_BLOCKED = 203;
+
+  AGENT_NOT_FOUND = 300;
+  AGENT_BUSY = 301;
+  AGENT_FAILED = 302;
+
+  TASK_CANCELLED = 400;
+  TASK_DEPENDENCY_FAILED = 401;
+
+  WORKFLOW_CYCLE_DETECTED = 500;
+  WORKFLOW_STEP_FAILED = 501;
+}
+
+// ==================== 消息模型 ====================
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  SYSTEM = 1;
+  USER = 2;
+  ASSISTANT = 3;
+  TOOL = 4;
+}
+
+message Message {
+  Role role = 1;
+  string content = 2;
+  string name = 3;
+  string tool_call_id = 4;
+  repeated ToolCall tool_calls = 5;
+}
+
+message ToolCall {
+  string id = 1;
+  string name = 2;
+  string arguments_json = 3;
+}
+
+message TokenUsage {
+  int32 prompt_tokens = 1;
+  int32 completion_tokens = 2;
+  int32 total_tokens = 3;
+}
+
+// ==================== 通用元数据 ====================
+
+message Metadata {
+  map<string, string> entries = 1;
+}

@@ -1,0 +1,57 @@
+syntax = "proto3";
+package everflow.agent;
+
+option java_package = "com.everflow.agent.proto";
+option java_multiple_files = true;
+option go_package = "github.com/everflow/protocols/agent";
+
+import "core/common.proto";
+
+// ==================== 任务状态机 ====================
+
+enum TaskState {
+  TASK_STATE_UNSPECIFIED = 0;
+  PENDING = 1;
+  QUEUED = 2;
+  RUNNING = 3;
+  WAITING_DEPENDENCY = 4;
+  PAUSED = 5;
+  COMPLETED = 6;
+  FAILED = 7;
+  CANCELLED = 8;
+  TIMED_OUT = 9;
+}
+
+// 合法状态转换：
+// PENDING → QUEUED → RUNNING → COMPLETED | FAILED | CANCELLED | TIMED_OUT
+// RUNNING → PAUSED → RUNNING
+// RUNNING → WAITING_DEPENDENCY → RUNNING
+// FAILED → QUEUED (retry)
+
+message Task {
+  string task_id = 1;
+  string type = 2;
+  string description = 3;
+  TaskState state = 4;
+  string assigned_agent = 5;
+  string result = 6;
+  everflow.core.ErrorInfo error = 7;
+  int32 priority = 8;
+  int64 created_at = 9;
+  int64 started_at = 10;
+  int64 completed_at = 11;
+  int64 timeout_ms = 12;
+  repeated string dependencies = 13;
+  string parent_task_id = 14;
+  map<string, string> metadata = 15;
+  int32 retry_count = 16;
+  int32 max_retries = 17;
+}
+
+message TaskTransition {
+  string task_id = 1;
+  TaskState from_state = 2;
+  TaskState to_state = 3;
+  string reason = 4;
+  everflow.core.Timestamp timestamp = 5;
+}
