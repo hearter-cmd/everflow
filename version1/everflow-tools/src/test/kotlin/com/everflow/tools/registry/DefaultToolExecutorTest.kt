@@ -7,8 +7,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.property.Arb
-import io.kotest.property.arbitrary.arbitrary
-import io.kotest.property.arbitrary.string
+import io.kotest.property.arbitrary.*
 import io.kotest.property.checkAll
 import io.mockk.every
 import io.mockk.mockk
@@ -129,6 +128,94 @@ class DefaultToolExecutorTest : FunSpec({
             val result = executor.execute(toolName, emptyMap(), agentId)
             result.shouldBeInstanceOf<ToolResult.Error>()
             (result as ToolResult.Error).code shouldBe "POLICY_DENIED"
+        }
+    }
+
+    // Feature: everflow-phase1-completion, Property 23: DefaultToolExecutor 策略执行一致性
+    // **Validates: Requirements 2.7, 2.8, 2.9**
+
+    val toolNameArb: Arb<String> = Arb.string(1..30, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+    val agentIdArb: Arb<String> = Arb.string(1..20, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+    val denyReasonArb: Arb<String> = Arb.string(1..50, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+
+    test("Property 23: PolicyChecker 返回 Deny 时工具不应被执行，返回 Error") {
+        checkAll(100, toolNameArb, agentIdArb, denyReasonArb) { toolName, agentId, reason ->
+            var toolExecuted = false
+            val registry = DefaultToolRegistry()
+            registry.register(object : Tool {
+                override val name = toolName
+                override val description = "stub"
+                override val category = ToolCategory.OTHER
+                override val parameters = ToolParameters()
+                override suspend fun execute(arguments: Map<String, Any?>): ToolResult {
+                    toolExecuted = true
+                    return ToolResult.Success("should not reach")
+                }
+                override fun validate(arguments: Map<String, Any?>) = ValidationResult.Valid
+            })
+            val checker = mockk<PolicyChecker>()
+            every { checker.check(toolName, agentId, any()) } returns PolicyDecision.Deny(reason)
+            val executor = DefaultToolExecutor(registry, checker)
+
+            val result = executor.execute(toolName, emptyMap(), agentId)
+            result.shouldBeInstanceOf<ToolResult.Error>()
+            (result as ToolResult.Error).code shouldBe "POLICY_DENIED"
+            toolExecuted shouldBe false
+        }
+    }
+
+    test("Property 23: PolicyChecker 返回 Allow 且参数合法时工具应被执行并返回结果") {
+        checkAll(100, toolNameArb, agentIdArb) { toolName, agentId ->
+            var toolExecuted = false
+            val expectedOutput = "result-$toolName"
+            val registry = DefaultToolRegistry()
+            registry.register(object : Tool {
+                override val name = toolName
+                override val description = "stub"
+                override val category = ToolCategory.OTHER
+                override val parameters = ToolParameters()
+                override suspend fun execute(arguments: Map<String, Any?>): ToolResult {
+                    toolExecuted = true
+                    return ToolResult.Success(expectedOutput)
+                }
+                override fun validate(arguments: Map<String, Any?>) = ValidationResult.Valid
+            })
+            val checker = mockk<PolicyChecker>()
+            every { checker.check(toolName, agentId, any()) } returns PolicyDecision.Allow
+            val executor = DefaultToolExecutor(registry, checker)
+
+            val result = executor.execute(toolName, emptyMap(), agentId)
+            result.shouldBeInstanceOf<ToolResult.Success>()
+            (result as ToolResult.Success).output shouldBe expectedOutput
+            toolExecuted shouldBe true
+        }
+    }
+
+    test("Property 23: 工具参数校验失败时返回 Error 且 code 为 VALIDATION_ERROR") {
+        val errorMsgArb = Arb.string(1..40, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+        checkAll(100, toolNameArb, agentIdArb, errorMsgArb) { toolName, agentId, errorMsg ->
+            var toolExecuted = false
+            val registry = DefaultToolRegistry()
+            registry.register(object : Tool {
+                override val name = toolName
+                override val description = "stub"
+                override val category = ToolCategory.OTHER
+                override val parameters = ToolParameters()
+                override suspend fun execute(arguments: Map<String, Any?>): ToolResult {
+                    toolExecuted = true
+                    return ToolResult.Success("should not reach")
+                }
+                override fun validate(arguments: Map<String, Any?>) =
+                    ValidationResult.Invalid(listOf(errorMsg))
+            })
+            val checker = mockk<PolicyChecker>()
+            every { checker.check(toolName, agentId, any()) } returns PolicyDecision.Allow
+            val executor = DefaultToolExecutor(registry, checker)
+
+            val result = executor.execute(toolName, emptyMap(), agentId)
+            result.shouldBeInstanceOf<ToolResult.Error>()
+            (result as ToolResult.Error).code shouldBe "VALIDATION_ERROR"
+            toolExecuted shouldBe false
         }
     }
 })

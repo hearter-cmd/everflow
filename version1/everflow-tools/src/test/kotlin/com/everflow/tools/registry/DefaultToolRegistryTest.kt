@@ -7,9 +7,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
-import io.kotest.property.arbitrary.arbitrary
-import io.kotest.property.arbitrary.int
-import io.kotest.property.arbitrary.string
+import io.kotest.property.arbitrary.*
 import io.kotest.property.checkAll
 
 class DefaultToolRegistryTest : FunSpec({
@@ -86,6 +84,38 @@ class DefaultToolRegistryTest : FunSpec({
 
             // 不存在的名称返回 null
             registry.get("nonexistent_${count}").shouldBeNull()
+        }
+    }
+
+    // Feature: everflow-phase1-completion, Property 22: DefaultToolRegistry 注册/查找一致性
+    // **Validates: Requirements 2.4, 2.5, 2.6**
+
+    val toolNameArb: Arb<String> = Arb.string(1..30, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+
+    test("Property 22: 注册后按名称查找应返回该工具") {
+        checkAll(100, toolNameArb) { name ->
+            val registry = DefaultToolRegistry()
+            val tool = stubTool(name)
+            registry.register(tool)
+            registry.get(name) shouldBe tool
+        }
+    }
+
+    test("Property 22: 注册同名工具应覆盖旧工具，查找返回新工具") {
+        checkAll(100, toolNameArb) { name ->
+            val registry = DefaultToolRegistry()
+            val oldTool = stubTool(name)
+            val newTool = stubTool(name)
+            registry.register(oldTool)
+            registry.register(newTool)
+            registry.get(name) shouldBe newTool
+        }
+    }
+
+    test("Property 22: 查找未注册的工具名称应返回 null") {
+        checkAll(100, toolNameArb) { name ->
+            val registry = DefaultToolRegistry()
+            registry.get(name).shouldBeNull()
         }
     }
 })

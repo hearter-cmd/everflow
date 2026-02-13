@@ -95,7 +95,7 @@
     - **Property 34: PathValidator 路径校验正确性**
     - **验证: 需求 11.2, 11.3, 11.4**
 
-- [ ] 5. everflow-tools 模块：内置工具
+- [x] 5. everflow-tools 模块：内置工具
   - [x] 5.1 实现 ReadTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/file/ReadTool.kt`
     - 支持 path、offset、limit 参数，输出带行号前缀
@@ -130,64 +130,64 @@
     - 超时通过 withTimeoutOrNull 控制
     - _需求: 13.1, 13.2, 13.3, 13.4, 13.5_
 
-  - [~] 5.7 编写 EditTool 属性测试
+  - [x] 5.7 编写 EditTool 属性测试
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/builtin/file/EditToolTest.kt`
     - **Property 35: EditTool 字符串替换正确性**
     - **验证: 需求 12.4**
 
-  - [~] 5.8 编写 BashTool 属性测试
+  - [x] 5.8 编写 BashTool 属性测试
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/builtin/shell/BashToolTest.kt`
     - **Property 36: BashTool 危险命令拦截**
     - **验证: 需求 13.2**
 
-- [ ] 6. everflow-tools 模块：已有代码测试
-  - [~] 6.1 编写 ToolParametersTest
+- [x] 6. everflow-tools 模块：已有代码测试
+  - [x] 6.1 编写 ToolParametersTest
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/model/ToolParametersTest.kt`
     - **Property 21: ToolParameters DSL 构建一致性**
     - **验证: 需求 2.1, 2.2, 2.3**
 
-  - [~] 6.2 编写 DefaultToolRegistryTest
+  - [x] 6.2 编写 DefaultToolRegistryTest
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/registry/DefaultToolRegistryTest.kt`
     - **Property 22: DefaultToolRegistry 注册/查找一致性**
     - **验证: 需求 2.4, 2.5, 2.6**
 
-  - [~] 6.3 编写 DefaultToolExecutorTest
+  - [x] 6.3 编写 DefaultToolExecutorTest
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/registry/DefaultToolExecutorTest.kt`
     - **Property 23: DefaultToolExecutor 策略执行一致性**
     - **验证: 需求 2.7, 2.8, 2.9**
 
-- [ ] 7. everflow-tools 模块：MCP 集成
-  - [~] 7.1 实现 MCP 数据模型
+- [x] 7. everflow-tools 模块：MCP 集成
+  - [x] 7.1 实现 MCP 数据模型
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/mcp/model/McpModels.kt`
     - 定义 McpRequest、McpResponse、McpError、McpTool、McpToolResult、McpContent、McpInitResult
     - _需求: 18.1_
 
-  - [~] 7.2 实现 McpClient 接口
+  - [x] 7.2 实现 McpClient 接口
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/mcp/McpClient.kt`
     - 定义 initialize、listTools、callTool、close 方法
     - _需求: 18.1_
 
-  - [~] 7.3 实现 StdioMcpClient
+  - [x] 7.3 实现 StdioMcpClient
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/mcp/StdioMcpClient.kt`
     - 通过 ProcessBuilder 启动 MCP 服务器进程
     - JSON-RPC 2.0 请求/响应匹配（pendingRequests + CompletableDeferred）
     - 后台协程读取 stdout
     - _需求: 18.2, 18.3, 18.4_
 
-  - [~] 7.4 实现 McpToolBridge
+  - [x] 7.4 实现 McpToolBridge
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/mcp/McpToolBridge.kt`
     - 将 McpTool 转为 Everflow Tool 接口
     - 名称格式: `{serverName}__{toolName}`
     - _需求: 18.5_
 
-  - [~] 7.5 实现 McpManager
+  - [x] 7.5 实现 McpManager
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/mcp/McpManager.kt`
     - 实现 AbstractLifecycle，管理多个 MCP 服务器连接
     - start 时连接所有配置的服务器并同步工具到 ToolRegistry
     - 支持 addServer/removeServer 动态管理
     - _需求: 18.6, 18.7_
 
-- [ ] 8. 检查点 - everflow-tools 模块完成
+- [-] 8. 检查点 - everflow-tools 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
 - [ ] 9. everflow-skill 模块：校验与触发器

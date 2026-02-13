@@ -6,10 +6,7 @@ import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
-import io.kotest.property.arbitrary.arbitrary
-import io.kotest.property.arbitrary.element
-import io.kotest.property.arbitrary.int
-import io.kotest.property.arbitrary.string
+import io.kotest.property.arbitrary.*
 import io.kotest.property.checkAll
 
 class ToolParametersTest : FunSpec({
@@ -132,6 +129,110 @@ class ToolParametersTest : FunSpec({
                 td.parameters.properties shouldContainKey "p_$i"
                 td.parameters.properties["p_$i"]!!.type shouldBe "string"
             }
+        }
+    }
+
+    // Feature: everflow-phase1-completion, Property 21: ToolParameters DSL 构建一致性
+    // **Validates: Requirements 2.1, 2.2, 2.3**
+
+    /** 参数定义数据类，用于生成任意参数集合 */
+    data class ParamSpec(
+        val name: String,
+        val type: String,
+        val description: String,
+        val isRequired: Boolean,
+    )
+
+    /** 生成不重复名称的参数定义列表 */
+    val paramSpecListArb: Arb<List<ParamSpec>> = arbitrary { rs ->
+        val count = Arb.int(1..8).bind()
+        val types = listOf("string", "integer", "boolean", "number")
+        (0 until count).map { i ->
+            ParamSpec(
+                name = "param_${i}_${Arb.string(1..6, Codepoint.alphanumeric()).bind()}",
+                type = types[rs.random.nextInt(types.size)],
+                description = "desc_${Arb.string(1..10, Codepoint.alphanumeric()).bind()}",
+                isRequired = Arb.boolean().bind(),
+            )
+        }
+    }
+
+    val toolNameArb: Arb<String> = Arb.string(1..20, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+    val toolDescArb: Arb<String> = Arb.string(1..50, Codepoint.alphanumeric()).filter { it.isNotBlank() }
+
+    test("Property 21: ToolParameters DSL 构建一致性 — toJsonSchema properties 一一对应") {
+        checkAll(100, paramSpecListArb) { specs ->
+            val builder = ToolParametersBuilder()
+            for (spec in specs) {
+                when (spec.type) {
+                    "string" -> builder.string(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "integer" -> builder.integer(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "boolean" -> builder.boolean(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "number" -> builder.number(spec.name, spec.description) { if (spec.isRequired) required() }
+                }
+            }
+            val params = builder.build()
+            val schema = params.toJsonSchema()
+
+            // toJsonSchema() properties 应与原始定义一一对应
+            schema.type shouldBe "object"
+            schema.properties.size shouldBe specs.size
+            for (spec in specs) {
+                schema.properties shouldContainKey spec.name
+                schema.properties[spec.name]!!.type shouldBe spec.type
+                schema.properties[spec.name]!!.description shouldBe spec.description
+            }
+        }
+    }
+
+    test("Property 21: ToolParameters DSL 构建一致性 — required 列表仅包含标记为必需的参数") {
+        checkAll(100, paramSpecListArb) { specs ->
+            val builder = ToolParametersBuilder()
+            for (spec in specs) {
+                when (spec.type) {
+                    "string" -> builder.string(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "integer" -> builder.integer(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "boolean" -> builder.boolean(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "number" -> builder.number(spec.name, spec.description) { if (spec.isRequired) required() }
+                }
+            }
+            val params = builder.build()
+            val schema = params.toJsonSchema()
+
+            val expectedRequired = specs.filter { it.isRequired }.map { it.name }
+            schema.required shouldBe expectedRequired
+        }
+    }
+
+    test("Property 21: ToolParameters DSL 构建一致性 — toToolDefinition 生成正确的 ToolDefinition") {
+        checkAll(100, paramSpecListArb, toolNameArb, toolDescArb) { specs, name, desc ->
+            val builder = ToolParametersBuilder()
+            for (spec in specs) {
+                when (spec.type) {
+                    "string" -> builder.string(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "integer" -> builder.integer(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "boolean" -> builder.boolean(spec.name, spec.description) { if (spec.isRequired) required() }
+                    "number" -> builder.number(spec.name, spec.description) { if (spec.isRequired) required() }
+                }
+            }
+            val params = builder.build()
+            val td = params.toToolDefinition(name, desc)
+
+            // ToolDefinition 的 name 和 description 正确
+            td.name shouldBe name
+            td.description shouldBe desc
+
+            // parameters 与 toJsonSchema() 一致
+            td.parameters.type shouldBe "object"
+            td.parameters.properties.size shouldBe specs.size
+            for (spec in specs) {
+                td.parameters.properties shouldContainKey spec.name
+                td.parameters.properties[spec.name]!!.type shouldBe spec.type
+                td.parameters.properties[spec.name]!!.description shouldBe spec.description
+            }
+
+            val expectedRequired = specs.filter { it.isRequired }.map { it.name }
+            td.parameters.required shouldBe expectedRequired
         }
     }
 })
