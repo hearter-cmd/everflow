@@ -68,19 +68,19 @@
     - **Property 10: Subscription 取消后停止投递**
     - _Validates: Requirements 5.3, 5.4, 5.5, 5.6, 6.9_
 
-- [ ] 7. Checkpoint — 确保消息通信和节点管理测试通过
+- [x] 7. Checkpoint — 确保消息通信和节点管理测试通过
   - 确保所有测试通过，ask the user if questions arise.
 
-- [ ] 8. JSON Schema 配置校验
-  - [~] 8.1 创建 `config/ConfigSchemaValidator.kt` — ConfigSchemaValidator 对象（SchemaValidationResult 密封接口、SchemaValidationError 数据类、validate 方法使用 networknt json-schema-validator）
+- [x] 8. JSON Schema 配置校验
+  - [x] 8.1 创建 `config/ConfigSchemaValidator.kt` — ConfigSchemaValidator 对象（SchemaValidationResult 密封接口、SchemaValidationError 数据类、validate 方法使用 networknt json-schema-validator）
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
-  - [~] 8.2 创建 `config/ConfigSchemaValidatorTest.kt` — JSON Schema 校验测试
+  - [x] 8.2 创建 `config/ConfigSchemaValidatorTest.kt` — JSON Schema 校验测试
     - 测试有效配置返回 Valid
     - 测试无效配置返回 Invalid 并包含正确的 path 和 message
     - 测试多个校验错误同时返回
     - _Validates: Requirements 8.4, 8.5_
 
-- [ ] 9. Final checkpoint — 确保所有测试通过
+- [x] 9. Final checkpoint — 确保所有测试通过
   - 确保所有测试通过，ask the user if questions arise.
 
 ## Notes
