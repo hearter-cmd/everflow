@@ -317,10 +317,10 @@
     - **Property 30: InMemoryMemoryStore cleanup 正确性**
     - **验证: 需求 4.3, 4.4, 4.5, 4.6, 4.7**
 
-- [-] 15. 检查点 - everflow-memory 模块完成
+- [x] 15. 检查点 - everflow-memory 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
-- [ ] 16. 最终检查点 - 全部模块集成验证
+- [-] 16. 最终检查点 - 全部模块集成验证
   - 运行 `export JAVA_HOME=~/.sdkman/candidates/java/21.0.2-tem && ./gradlew test` 确保所有测试通过
   - 确保所有测试通过，如有问题请询问用户。
 
