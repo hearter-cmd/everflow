@@ -269,55 +269,55 @@
     - **Property 26: DefaultSkillActivator activate/deactivate round-trip**
     - **验证: 需求 3.8, 3.9, 3.10**
 
-- [-] 12. 检查点 - everflow-skill 模块完成
+- [x] 12. 检查点 - everflow-skill 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
-- [ ] 13. everflow-memory 模块：补全实现
-  - [~] 13.1 实现 InMemoryWisdomStore
+- [x] 13. everflow-memory 模块：补全实现
+  - [x] 13.1 实现 InMemoryWisdomStore
     - 创建 `everflow-memory/src/main/kotlin/com/everflow/memory/store/InMemoryWisdomStore.kt`
     - 实现 WisdomStore 接口，ConcurrentHashMap 存储
     - 自动生成 ID、关键词搜索、分类过滤
     - _需求: 20.1, 20.2, 20.3, 20.4, 20.5_
 
-  - [~] 13.2 实现 FileMemoryStore
+  - [x] 13.2 实现 FileMemoryStore
     - 创建 `everflow-memory/src/main/kotlin/com/everflow/memory/store/FileMemoryStore.kt`
     - 实现 MemoryStore 接口，按日期路径组织 Markdown 文件
     - 元数据以 JSON 格式存储在 .metadata/ 子目录
     - _需求: 21.1, 21.2, 21.3, 21.4_
 
-  - [~] 13.3 实现 FileWisdomStore
+  - [x] 13.3 实现 FileWisdomStore
     - 创建 `everflow-memory/src/main/kotlin/com/everflow/memory/store/FileWisdomStore.kt`
     - 实现 WisdomStore 接口，JSON 格式持久化到 wisdom.json
     - 启动时加载已有条目到内存缓存
     - _需求: 21.5, 21.6, 21.7_
 
-  - [~] 13.4 编写 InMemoryWisdomStore 属性测试
+  - [x] 13.4 编写 InMemoryWisdomStore 属性测试
     - 创建 `everflow-memory/src/test/kotlin/com/everflow/memory/store/InMemoryWisdomStoreTest.kt`
     - **Property 41: InMemoryWisdomStore save/get 一致性**
     - **Property 42: InMemoryWisdomStore 搜索正确性**
     - **Property 43: InMemoryWisdomStore 分类过滤正确性**
     - **验证: 需求 20.2, 20.3, 20.4, 20.5**
 
-  - [~] 13.5 编写 FileWisdomStore 属性测试
+  - [x] 13.5 编写 FileWisdomStore 属性测试
     - 创建 `everflow-memory/src/test/kotlin/com/everflow/memory/store/FileWisdomStoreTest.kt`
     - **Property 44: FileWisdomStore round-trip**
     - **验证: 需求 21.7**
 
-- [ ] 14. everflow-memory 模块：已有代码测试
-  - [~] 14.1 编写 MemoryModelsTest
+- [x] 14. everflow-memory 模块：已有代码测试
+  - [x] 14.1 编写 MemoryModelsTest
     - 创建 `everflow-memory/src/test/kotlin/com/everflow/memory/model/MemoryModelsTest.kt`
     - **Property 27: MemoryEntry JSON round-trip**
     - 单元测试验证 WisdomEntry 非法 confidence 抛出异常
     - **验证: 需求 4.1, 4.2**
 
-  - [~] 14.2 编写 InMemoryMemoryStoreTest
+  - [x] 14.2 编写 InMemoryMemoryStoreTest
     - 创建 `everflow-memory/src/test/kotlin/com/everflow/memory/store/InMemoryMemoryStoreTest.kt`
     - **Property 28: InMemoryMemoryStore CRUD 一致性**
     - **Property 29: InMemoryMemoryStore 搜索排序不变量**
     - **Property 30: InMemoryMemoryStore cleanup 正确性**
     - **验证: 需求 4.3, 4.4, 4.5, 4.6, 4.7**
 
-- [ ] 15. 检查点 - everflow-memory 模块完成
+- [-] 15. 检查点 - everflow-memory 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
 - [ ] 16. 最终检查点 - 全部模块集成验证

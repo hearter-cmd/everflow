@@ -109,4 +109,26 @@ class MemoryModelsTest : FunSpec({
             decoded shouldBe original
         }
     }
+
+    // Feature: everflow-phase1-completion, Property 27: MemoryEntry JSON round-trip
+    // Validates: Requirements 4.2
+    // Note: This property is equivalent to Property 16 above, re-verified under the phase1-completion spec.
+    test("Property 27: MemoryEntry JSON round-trip") {
+        val typeArb = Arb.element(MemoryType.entries)
+        val tagArb = Arb.string(1..20)
+        checkAll(100, Arb.string(1..50), typeArb, Arb.string(0..10), tagArb) { content, type, metaVal, tag ->
+            val original = MemoryEntry(
+                id = "round-trip-id",
+                type = type,
+                content = content,
+                metadata = if (metaVal.isNotEmpty()) mapOf("key" to metaVal) else emptyMap(),
+                createdAt = 1000L,
+                updatedAt = 2000L,
+                tags = if (tag.isNotEmpty()) listOf(tag) else emptyList(),
+            )
+            val encoded = json.encodeToString(original)
+            val decoded = json.decodeFromString<MemoryEntry>(encoded)
+            decoded shouldBe original
+        }
+    }
 })

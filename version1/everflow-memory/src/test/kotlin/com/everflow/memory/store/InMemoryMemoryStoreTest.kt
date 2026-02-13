@@ -11,6 +11,7 @@ import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.int
+import io.kotest.property.arbitrary.long
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
@@ -166,4 +167,80 @@ class InMemoryMemoryStoreTest : FunSpec({
             }
         }
     }
+
+    // Feature: everflow-phase1-completion, Property 28: InMemoryMemoryStore CRUD 一致性
+    // **Validates: Requirements 4.3, 4.6, 4.7**
+    test("Property 28: InMemoryMemoryStore CRUD 一致性") {
+        val typeArb = Arb.element(MemoryType.entries)
+        checkAll(100, Arb.string(1..50), Arb.string(1..50), typeArb) { content, newContent, type ->
+            val store = InMemoryMemoryStore()
+
+            // save → get: 内容一致
+            val id = store.save(MemoryEntry(type = type, content = content))
+            val saved = store.get(id)
+            saved.shouldNotBeNull()
+            saved.content shouldBe content
+            saved.type shouldBe type
+
+            // update → get: 新内容
+            store.update(id, newContent) shouldBe true
+            val updated = store.get(id)
+            updated.shouldNotBeNull()
+            updated.content shouldBe newContent
+
+            // delete → get: null
+            store.delete(id) shouldBe true
+            store.get(id).shouldBeNull()
+        }
+    }
+
+    // Feature: everflow-phase1-completion, Property 29: InMemoryMemoryStore 搜索排序不变量
+    // **Validates: Requirements 4.4**
+    test("Property 29: InMemoryMemoryStore 搜索排序不变量") {
+        val typeArb = Arb.element(MemoryType.entries)
+        checkAll(100, Arb.string(1..20), Arb.int(2..15), typeArb) { query, count, type ->
+            val store = InMemoryMemoryStore()
+            // 保存多个包含 query 的条目，频率不同
+            repeat(count) { i ->
+                val content = (query + " ").repeat(i + 1) + "extra$i"
+                store.save(MemoryEntry(type = type, content = content))
+            }
+            val results = store.search(query)
+            // 验证按 score 降序
+            for (i in 0 until results.size - 1) {
+                (results[i].score >= results[i + 1].score) shouldBe true
+            }
+        }
+    }
+
+    // Feature: everflow-phase1-completion, Property 30: InMemoryMemoryStore cleanup 正确性
+    // **Validates: Requirements 4.5**
+    test("Property 30: InMemoryMemoryStore cleanup 正确性") {
+        checkAll(100, Arb.int(1..20), Arb.long(100L..900L)) { count, threshold ->
+            val store = InMemoryMemoryStore()
+            val savedIds = mutableListOf<Pair<String, Long>>()
+            repeat(count) { i ->
+                // 交替使用阈值前后的时间戳
+                val ts = if (i % 2 == 0) threshold - 50 else threshold + 50
+                val id = store.save(
+                    MemoryEntry(type = MemoryType.CONVERSATION, content = "item $i", updatedAt = ts)
+                )
+                savedIds.add(id to ts)
+            }
+
+            val expectedRemoved = savedIds.count { it.second < threshold }
+            val expectedKept = savedIds.count { it.second >= threshold }
+
+            val removed = store.cleanup(olderThan = threshold)
+            removed shouldBe expectedRemoved
+
+            val remaining = store.list(limit = count + 10)
+            remaining shouldHaveSize expectedKept
+            // 所有剩余条目的 updatedAt >= threshold
+            remaining.forEach { entry ->
+                (entry.updatedAt >= threshold) shouldBe true
+            }
+        }
+    }
 })
+
