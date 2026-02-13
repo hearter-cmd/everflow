@@ -63,7 +63,7 @@
 - [x] 3. 检查点 - everflow-llm 模块完成
   - 确保所有测试通过，如有问题请询问用户。
 
-- [ ] 4. everflow-tools 模块：策略与校验
+- [x] 4. everflow-tools 模块：策略与校验
   - [x] 4.1 实现 DefaultPolicyChecker
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/policy/DefaultPolicyChecker.kt`
     - 实现 PolicyChecker 接口
@@ -75,55 +75,55 @@
     - 根据 ToolParameters schema 校验输入参数（必需参数、枚举值）
     - _需求: 10.1, 10.2, 10.3, 10.4_
 
-  - [-] 4.3 实现 PathValidator
+  - [x] 4.3 实现 PathValidator
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/util/PathValidator.kt`
     - 根据 PathRestrictions 校验文件路径（deniedPatterns、allowedPaths）
     - _需求: 11.1, 11.2, 11.3, 11.4_
 
-  - [~] 4.4 编写 DefaultPolicyCheckerTest
+  - [x] 4.4 编写 DefaultPolicyCheckerTest
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/policy/DefaultPolicyCheckerTest.kt`
     - **Property 32: DefaultPolicyChecker 策略决策正确性**
     - **验证: 需求 9.2, 9.3, 9.4, 9.5, 9.6**
 
-  - [~] 4.5 编写 ParameterValidator 属性测试
+  - [x] 4.5 编写 ParameterValidator 属性测试
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/schema/ParameterValidatorTest.kt`
     - **Property 33: ParameterValidator 校验正确性**
     - **验证: 需求 10.2, 10.3, 10.4**
 
-  - [~] 4.6 编写 PathValidator 属性测试
+  - [x] 4.6 编写 PathValidator 属性测试
     - 创建 `everflow-tools/src/test/kotlin/com/everflow/tools/util/PathValidatorTest.kt`
     - **Property 34: PathValidator 路径校验正确性**
     - **验证: 需求 11.2, 11.3, 11.4**
 
 - [ ] 5. everflow-tools 模块：内置工具
-  - [~] 5.1 实现 ReadTool
+  - [x] 5.1 实现 ReadTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/file/ReadTool.kt`
     - 支持 path、offset、limit 参数，输出带行号前缀
     - 文件不存在返回 ToolResult.Error
     - _需求: 12.1, 12.2_
 
-  - [~] 5.2 实现 WriteTool
+  - [x] 5.2 实现 WriteTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/file/WriteTool.kt`
     - 支持 path、content 参数，自动创建父目录
     - _需求: 12.3_
 
-  - [~] 5.3 实现 EditTool
+  - [x] 5.3 实现 EditTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/file/EditTool.kt`
     - 支持 path、old_string、new_string、replace_all 参数
     - old_string 不存在或多次出现（非 replace_all）返回 Error
     - _需求: 12.4, 12.5, 12.6_
 
-  - [~] 5.4 实现 GlobTool
+  - [x] 5.4 实现 GlobTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/file/GlobTool.kt`
     - 使用 java.nio.file.PathMatcher 按 glob 模式搜索
     - _需求: 12.7_
 
-  - [~] 5.5 实现 GrepTool
+  - [x] 5.5 实现 GrepTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/search/GrepTool.kt`
     - 按正则搜索文件内容，返回 file:line:content 格式
     - _需求: 12.8_
 
-  - [~] 5.6 实现 BashTool
+  - [x] 5.6 实现 BashTool
     - 创建 `everflow-tools/src/main/kotlin/com/everflow/tools/builtin/shell/BashTool.kt`
     - 支持 command、working_directory、timeout_ms 参数
     - 内置危险命令模式检测，可配置 allowDangerous
