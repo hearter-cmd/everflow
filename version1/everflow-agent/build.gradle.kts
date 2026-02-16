@@ -19,6 +19,10 @@ dependencies {
     // 任务模块
     api(project(":everflow-task"))
 
+    // Serialization (YAML + JSON)
+    implementation(libs.kaml)
+    implementation(libs.serialization.json)
+
     // ===== 测试依赖 =====
     testImplementation(libs.kotest.runner)
     testImplementation(libs.kotest.assertions)

@@ -2,7 +2,9 @@ package com.everflow.agent.spec
 
 import com.everflow.llm.model.ThinkingConfig
 import com.everflow.tools.model.ToolPolicy
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class AgentSpec(
     val name: String,
     val displayName: String,
